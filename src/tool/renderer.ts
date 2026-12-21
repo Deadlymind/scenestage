@@ -2,7 +2,13 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { demo } from "./models";
-import { checkGLB, dimensions, orbitDistance, type Settings } from "./scene";
+import {
+  checkGLB,
+  dimensions,
+  orbitDistance,
+  SceneError,
+  type Settings,
+} from "./scene";
 
 function release(root: T.Object3D) {
   const materials = new Set<T.Material>();
@@ -38,7 +44,7 @@ export function studio() {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
   if (!context)
-    throw Error(
+    throw new SceneError(
       "WebGL 2 is unavailable. Turn on hardware acceleration in your browser.",
     );
   const renderer = new T.WebGLRenderer({
@@ -109,7 +115,7 @@ export function studio() {
     });
     if (!next || next > 2000000) {
       release(root);
-      throw Error(
+      throw new SceneError(
         "Choose a GLB with visible meshes and at most 2 million triangles.",
       );
     }
@@ -120,7 +126,7 @@ export function studio() {
       radius = Math.max(size.x, size.y, size.z) / 2;
     if (!Number.isFinite(radius) || radius <= 1e-8) {
       release(root);
-      throw Error("This model has no visible geometry.");
+      throw new SceneError("This model has no visible geometry.");
     }
     sphere = size.length() / (2 * radius);
     colors.clear();
@@ -150,14 +156,15 @@ export function studio() {
   }
   async function load(file: File) {
     if (!/\.glb$/i.test(file.name))
-      throw Error("Choose a binary glTF 2.0 file (.glb).");
-    if (file.size > 60 * 1024 * 1024) throw Error("Choose a GLB under 60 MB.");
+      throw new SceneError("Choose a binary glTF 2.0 file (.glb).");
+    if (file.size > 60 * 1024 * 1024)
+      throw new SceneError("Choose a GLB under 60 MB.");
     const bytes = await file.arrayBuffer();
     checkGLB(bytes);
     const manager = new T.LoadingManager();
     manager.setURLModifier((url) => {
       if (!url.startsWith("blob:") && !url.startsWith("data:"))
-        throw Error("External resources are disabled.");
+        throw new SceneError("External resources are disabled.");
       return url;
     });
     let failed = false;
@@ -167,13 +174,13 @@ export function studio() {
     const asset = await new GLTFLoader(manager)
       .parseAsync(bytes, "")
       .catch(() => {
-        throw Error(
+        throw new SceneError(
           "Could not read this model. Check that it is an uncompressed GLB with embedded textures.",
         );
       });
     if (failed) {
       for (const loaded of asset.scenes) release(loaded);
-      throw Error(
+      throw new SceneError(
         "A texture could not be decoded. Try embedding PNG or JPEG images.",
       );
     }
@@ -186,14 +193,14 @@ export function studio() {
   ) {
     const gl = renderer.getContext();
     if (!count || closed || gl.isContextLost())
-      throw Error(
+      throw new SceneError(
         "The 3D preview is unavailable. Reload the page to try again.",
       );
     const { w, h } = dimensions(settings.format, pixels);
     if (w !== canvas.width || h !== canvas.height)
       renderer.setSize(w, h, false);
     if (gl.drawingBufferWidth !== w || gl.drawingBufferHeight !== h)
-      throw Error("Choose a smaller image size.");
+      throw new SceneError("Choose a smaller image size.");
     const angle = (settings.angle * Math.PI) / 180,
       tilt = (settings.tilt * Math.PI) / 180,
       azimuth = angle + (settings.light * Math.PI) / 180;

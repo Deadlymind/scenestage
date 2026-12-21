@@ -1,5 +1,7 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { plural, rtl, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import {
   Aperture,
   Download,
@@ -21,15 +23,41 @@ import {
   presets,
   views,
   showcase,
+  SceneError,
+  viewerFilename,
   type Settings,
 } from "./scene";
 import { clamp, download, raster } from "./util";
 import "./studio.css";
 
 type Engine = ReturnType<typeof studio>;
+type Progress = string | { current: number; total: number };
 const examples = ["Camera", "Headset", "Vase"];
 const formatsOut = { PNG: "image/png", WebP: "image/webp", JPEG: "image/jpeg" };
+
+// An uploaded name always ends in .glb. Keep it out of the dictionary.
+function modelLabel(name: string) {
+  return examples.includes(name) ? t(name) : name;
+}
+
 export default function SceneStage() {
+  const lang = useLocale();
+  const numbers = useMemo(() => {
+    const integer = new Intl.NumberFormat(lang, { useGrouping: false });
+    const percent = new Intl.NumberFormat(lang, { style: "percent" });
+    const degrees = new Intl.NumberFormat(lang, {
+      style: "unit",
+      unit: "degree",
+      unitDisplay: "narrow",
+    });
+    return { integer, percent, degrees };
+  }, [lang]);
+  function dimensionsLabel(width: number, height: number) {
+    const value =
+      numbers.integer.format(width) + " × " + numbers.integer.format(height);
+    // Width always precedes height, including inside right-to-left sentences.
+    return rtl() ? "\u2066" + value + "\u2069" : value;
+  }
   const engine = useRef<Engine | null>(null),
     preview = useRef<HTMLCanvasElement>(null),
     file = useRef<HTMLInputElement>(null);
@@ -42,12 +70,20 @@ export default function SceneStage() {
   const [imageType, setType] = useState<keyof typeof formatsOut>("PNG");
   const [steps, setSteps] = useState(24);
   const [previewPixels, setPreviewPixels] = useState(0);
-  const [working, status] = useState("Preparing studio…"),
+  const [working, status] = useState<Progress>("Preparing studio…"),
     [error, notify] = useState(""),
     [playing, play] = useState(false);
   const busy = !!working,
     disabled = busy || !faces;
   const { w, h } = dimensions(s.format, size);
+  const displayName = modelLabel(name);
+  const triangleLabel = useMemo(
+    () =>
+      plural(faces, "{number} triangle", "{number} triangles", {
+        number: faces.toLocaleString(lang),
+      }),
+    [faces, lang],
+  );
   const patch = (change: Partial<Settings>) =>
     set((prev) => ({ ...prev, ...change }));
   useEffect(() => {
@@ -62,7 +98,7 @@ export default function SceneStage() {
       .catch((e) => {
         if (active) {
           notify(
-            e instanceof Error
+            e instanceof SceneError
               ? e.message
               : "This browser does not support the 3D preview.",
           );
@@ -100,11 +136,15 @@ export default function SceneStage() {
       return;
     try {
       engine.current.paint(s, preview.current, previewPixels);
-    } catch {
+    } catch (e) {
       play(false);
-      notify("Preview failed. Try a simpler model or reload the page.");
+      notify(
+        e instanceof SceneError
+          ? e.message
+          : "Preview failed. Try a simpler model or reload the page.",
+      );
     }
-  }, [s, faces, busy, previewPixels]);
+  }, [s, faces, busy, previewPixels, lang]);
   useEffect(() => {
     if (!playing || busy) return;
     let frame = 0,
@@ -150,7 +190,7 @@ export default function SceneStage() {
       patch({ angle: 22, tilt: 15, ...centered, tint: false });
     } catch (e) {
       notify(
-        e instanceof Error && e.message.length < 140
+        e instanceof SceneError
           ? e.message
           : "Could not read this model. Check that it is an uncompressed GLB with embedded textures.",
       );
@@ -170,7 +210,7 @@ export default function SceneStage() {
       if (html) {
         const frames: string[] = [];
         for (let i = 0; i < steps; i++) {
-          status("Rendering view " + (i + 1) + " of " + steps);
+          status({ current: i + 1, total: steps });
           await new Promise<void>((r) => requestAnimationFrame(() => r()));
           if (api !== engine.current || cancel.current) return;
           api.paint({ ...s, angle: s.angle + (i * 360) / steps }, c, 840);
@@ -178,7 +218,7 @@ export default function SceneStage() {
         }
         download(
           showcase(frames),
-          filename(name, "turntable.html"),
+          viewerFilename(modelLabel(name)),
           "text/html",
         );
       } else {
@@ -197,15 +237,17 @@ export default function SceneStage() {
             : blob.type === "image/webp"
               ? "webp"
               : "png";
-        download(blob, filename(name, w + "x" + h + "." + ext));
+        download(blob, filename(modelLabel(name), w + "x" + h + "." + ext));
         if (blob.type !== formatsOut[imageType])
           notify(
             "Your browser saved a PNG because the selected format is unavailable.",
           );
       }
-    } catch {
+    } catch (e) {
       notify(
-        "Rendering failed. Try reducing the output resolution or model complexity.",
+        e instanceof SceneError
+          ? e.message
+          : "Rendering failed. Try reducing the output resolution or model complexity.",
       );
     } finally {
       c.width = 1;
@@ -232,18 +274,22 @@ export default function SceneStage() {
     max: number,
     suffix = "°",
   ) {
+    const value = Math.round(s[key]);
+    const formatted =
+      suffix === "%"
+        ? numbers.percent.format(value / 100)
+        : numbers.degrees.format(value);
+    const caption = t(label);
     return (
-      <label>
+      <label translate="no">
         <span className="tools end">
-          {label}
-          <span className="code">
-            {Math.round(s[key])}
-            {suffix}
-          </span>
+          {caption}
+          <span className="code">{formatted}</span>
         </span>
         <input
           type="range"
-          aria-label={label}
+          aria-label={caption}
+          aria-valuetext={formatted}
           min={min}
           max={max}
           value={s[key]}
@@ -294,17 +340,18 @@ export default function SceneStage() {
           <button
             type="button"
             className="btn primary"
+            translate="no"
             disabled={disabled}
             onClick={() => output(false)}
           >
             <Download />
-            Export {imageType}
+            {t(`Export ${imageType}`)}
           </button>
         </div>
       </div>
       {error && (
-        <p className="message" role="alert">
-          {error}
+        <p className="message" role="alert" translate="no">
+          {t(error)}
         </p>
       )}
       <div className="deck">
@@ -313,12 +360,16 @@ export default function SceneStage() {
             <div className="bar">
               <div className="tools">
                 <Box />
-                <b className="file" title={name} translate="no">
-                  {name}
+                <b
+                  className="file"
+                  title={displayName}
+                  translate="no"
+                  dir="auto"
+                >
+                  {displayName}
                 </b>
-                <span className="code">
-                  {faces.toLocaleString("en-US")}{" "}
-                  {faces === 1 ? "triangle" : "triangles"}
+                <span className="code" translate="no">
+                  {triangleLabel}
                 </span>
               </div>
               <div className="panes">
@@ -344,7 +395,10 @@ export default function SceneStage() {
               }}
             >
               <canvas
-                aria-label="Product preview. Drag or use the arrow keys to orbit. Press Home to fit."
+                translate="no"
+                aria-label={t(
+                  "Product preview. Drag or use the arrow keys to orbit. Press Home to fit.",
+                )}
                 tabIndex={disabled ? -1 : 0}
                 ref={preview}
                 style={{
@@ -408,9 +462,14 @@ export default function SceneStage() {
                 }}
               />
               {working && (
-                <span className="loading" role="status">
-                  {working}
-                  {working.startsWith("Rendering view") && (
+                <span className="loading" role="status" translate="no">
+                  {typeof working === "string"
+                    ? t(working)
+                    : t("Rendering view {current} of {total}", {
+                        current: numbers.integer.format(working.current),
+                        total: numbers.integer.format(working.total),
+                      })}
+                  {typeof working !== "string" && (
                     <button
                       type="button"
                       className="btn"
@@ -418,7 +477,7 @@ export default function SceneStage() {
                         cancel.current = true;
                       }}
                     >
-                      Cancel
+                      {t("Cancel")}
                     </button>
                   )}
                 </span>
@@ -429,11 +488,12 @@ export default function SceneStage() {
                 <button
                   type="button"
                   className="btn"
+                  translate="no"
                   disabled={disabled}
                   onClick={() => play(!playing)}
                 >
                   {playing ? <Pause /> : <Play />}
-                  {playing ? "Pause" : "Spin"}
+                  {playing ? t("Pause") : t("Spin")}
                 </button>
                 <button
                   type="button"
@@ -467,6 +527,7 @@ export default function SceneStage() {
                   <button
                     type="button"
                     key={view}
+                    translate="no"
                     disabled={disabled}
                     aria-pressed={s.angle % 360 === angle && s.tilt === tilt}
                     onClick={() => {
@@ -474,7 +535,7 @@ export default function SceneStage() {
                       patch({ angle, tilt });
                     }}
                   >
-                    {view}
+                    {t(view)}
                   </button>
                 ))}
               </div>
@@ -488,11 +549,12 @@ export default function SceneStage() {
                   <button
                     type="button"
                     key={n}
+                    translate="no"
                     disabled={disabled}
                     aria-pressed={name === n}
                     onClick={() => sample(n)}
                   >
-                    {n}
+                    {modelLabel(n)}
                   </button>
                 ))}
               </div>
@@ -516,6 +578,7 @@ export default function SceneStage() {
                   <button
                     type="button"
                     key={n}
+                    translate="no"
                     aria-pressed={
                       s.backdrop === backdrop &&
                       s.floor === floor &&
@@ -537,7 +600,7 @@ export default function SceneStage() {
                           ")",
                       }}
                     />
-                    {n}
+                    {t(n)}
                   </button>
                 ),
               )}
@@ -654,15 +717,19 @@ export default function SceneStage() {
                 }
               >
                 {Object.keys(formatsOut).map((type) => (
-                  <option key={type}>{type}</option>
+                  <option key={type} value={type} translate="no">
+                    {type}
+                  </option>
                 ))}
               </select>
             </label>
             {imageType === "JPEG" && s.transparent && (
-              <p className="hint">JPEG replaces transparency with white.</p>
+              <p className="hint" translate="no">
+                {t("JPEG replaces transparency with white.")}
+              </p>
             )}
             <label>
-              {imageType} resolution
+              <span translate="no">{t(`${imageType} resolution`)}</span>
               <select
                 className="field"
                 value={size}
@@ -671,8 +738,8 @@ export default function SceneStage() {
                 {[800, 1600, 2400, 3200].map((px) => {
                   const r = dimensions(s.format, px);
                   return (
-                    <option value={px} key={px}>
-                      {r.w} × {r.h} px
+                    <option value={px} key={px} translate="no">
+                      {dimensionsLabel(r.w, r.h)} {t("px")}
                     </option>
                   );
                 })}
@@ -686,15 +753,22 @@ export default function SceneStage() {
                 onChange={(e) => setSteps(+e.target.value)}
               >
                 {[12, 24, 36].map((value) => (
-                  <option key={value} value={value}>
-                    {value}
+                  <option key={value} value={value} translate="no">
+                    {numbers.integer.format(value)}
                   </option>
                 ))}
               </select>
             </label>
-            <p className="hint">
-              {w} × {h} {imageType} or an offline HTML viewer with {steps}{" "}
-              interactive frames at 840 px on the long edge.
+            <p className="hint" translate="no">
+              {t(
+                "{dimensions} {format} or an offline HTML viewer with {frames} interactive frames at {size} px on the long edge.",
+                {
+                  dimensions: dimensionsLabel(w, h),
+                  format: imageType,
+                  frames: numbers.integer.format(steps),
+                  size: numbers.integer.format(840),
+                },
+              )}
             </p>
           </div>
         </fieldset>

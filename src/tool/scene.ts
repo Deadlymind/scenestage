@@ -1,3 +1,10 @@
+import { locale, rtl, t } from "../i18n";
+
+// Only our own error messages are safe to look up in the UI dictionary.
+export class SceneError extends Error {
+  name = "SceneError";
+}
+
 export const formats = {
   "1:1": 1,
   "4:3": 4 / 3,
@@ -48,14 +55,21 @@ export function orbitDistance(radius: number, aspect: number) {
   const tangent = Math.tan(Math.PI / 12) * Math.min(1, aspect);
   return radius / Math.sin(Math.atan(0.88 * tangent));
 }
-export function filename(model: string, suffix: string) {
-  const stem = model
+function filePart(value: string) {
+  return value
     .replace(/\.glb$/i, "")
     .normalize("NFC")
-    .replace(/[^\p{L}\p{N}_-]+/gu, "-")
+    .replace(/[^\p{L}\p{M}\p{N}_-]+/gu, "-")
     .slice(0, 70)
     .replace(/^-+|-+$/g, "");
-  return (stem || "product") + "-" + suffix;
+}
+export function filename(model: string, suffix: string) {
+  const stem = filePart(model) || filePart(t("product")) || "product";
+  return stem + "-" + suffix;
+}
+export function viewerFilename(model: string) {
+  const label = filePart(t("turntable")) || "turntable";
+  return filename(model, label + ".html");
 }
 export function dimensions(frame: keyof typeof formats, pixels: number) {
   const ratio = formats[frame];
@@ -67,7 +81,9 @@ function sceneJSON(bytes: Uint8Array) {
   try {
     return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
-    throw Error("Invalid GLB scene definition. Export the model again.");
+    throw new SceneError(
+      "Invalid GLB scene definition. Export the model again.",
+    );
   }
 }
 const widths = new Map([
@@ -81,9 +97,9 @@ const widths = new Map([
 ]);
 export function checkGLB(bytes: ArrayBuffer) {
   if (bytes.byteLength > 60 * 1024 * 1024)
-    throw Error("Choose a GLB under 60 MB.");
+    throw new SceneError("Choose a GLB under 60 MB.");
   if (bytes.byteLength < 24)
-    throw Error("Choose a binary glTF 2.0 file (.glb).");
+    throw new SceneError("Choose a binary glTF 2.0 file (.glb).");
   const v = new DataView(bytes);
   if (
     v.getUint32(0, true) !== 0x46546c67 ||
@@ -91,13 +107,13 @@ export function checkGLB(bytes: ArrayBuffer) {
     v.getUint32(8, true) !== bytes.byteLength ||
     v.getUint32(16, true) !== 0x4e4f534a
   )
-    throw Error("Choose a binary glTF 2.0 file (.glb).");
+    throw new SceneError("Choose a binary glTF 2.0 file (.glb).");
   const n = v.getUint32(12, true);
   if (n > bytes.byteLength - 20 || n > 8_000_000)
-    throw Error("Invalid or unusually large scene definition.");
+    throw new SceneError("Invalid or unusually large scene definition.");
   const doc = sceneJSON(new Uint8Array(bytes, 20, n));
   if (!Array.isArray(doc?.meshes) || !doc.meshes.length)
-    throw Error("This GLB contains no meshes.");
+    throw new SceneError("This GLB contains no meshes.");
   for (const item of [...(doc.images || []), ...(doc.buffers || [])]) {
     if (
       item.uri !== undefined &&
@@ -106,7 +122,7 @@ export function checkGLB(bytes: ArrayBuffer) {
           item.uri,
         ))
     )
-      throw Error(
+      throw new SceneError(
         "External files are disabled. Export a GLB with embedded textures.",
       );
   }
@@ -121,7 +137,7 @@ export function checkGLB(bytes: ArrayBuffer) {
       ].includes(name),
     )
   )
-    throw Error(
+    throw new SceneError(
       "Export your model without Draco, meshopt or KTX2 compression.",
     );
   if (
@@ -130,9 +146,9 @@ export function checkGLB(bytes: ArrayBuffer) {
     doc.meshes.length > 5000 ||
     doc.accessors?.some((a: { count: number }) => a.count > 8_000_000)
   )
-    throw Error("Use a smaller GLB with fewer meshes or textures.");
+    throw new SceneError("Use a smaller GLB with fewer meshes or textures.");
   if (doc.asset?.version !== "2.0")
-    throw Error("Choose a binary glTF 2.0 file (.glb).");
+    throw new SceneError("Choose a binary glTF 2.0 file (.glb).");
   if (
     n % 4 ||
     (20 + n < bytes.byteLength &&
@@ -140,16 +156,16 @@ export function checkGLB(bytes: ArrayBuffer) {
         v.getUint32(24 + n, true) !== 0x004e4942 ||
         v.getUint32(20 + n, true) > bytes.byteLength - 28 - n))
   )
-    throw Error("This GLB has a damaged binary chunk.");
+    throw new SceneError("This GLB has a damaged binary chunk.");
   // Sparse accessors and repeated instances can be much larger than the file.
   let values = 0;
   for (const a of doc.accessors ?? []) {
     const width = widths.get(a.type);
     if (!width || !Number.isSafeInteger(a.count) || a.count <= 0)
-      throw Error("Invalid model attribute.");
+      throw new SceneError("Invalid model attribute.");
     values += width * a.count;
     if (values > 48_000_000)
-      throw Error("Use a smaller GLB with fewer meshes or textures.");
+      throw new SceneError("Use a smaller GLB with fewer meshes or textures.");
   }
   const meshes = doc.meshes.map(
     (mesh: {
@@ -173,7 +189,7 @@ export function checkGLB(bytes: ArrayBuffer) {
           vertices < 3 ||
           (mode === 4 && vertices % 3)
         )
-          throw Error("Missing triangle geometry.");
+          throw new SceneError("Missing triangle geometry.");
         triangles += mode === 4 ? Math.ceil(vertices / 3) : vertices - 2;
       }
       return triangles;
@@ -184,7 +200,7 @@ export function checkGLB(bytes: ArrayBuffer) {
   function visit(id: number, depth: number) {
     const node = doc.nodes?.[id];
     if (!node || visited.has(id) || depth > 256)
-      throw Error("Invalid or excessively deep model hierarchy.");
+      throw new SceneError("Invalid or excessively deep model hierarchy.");
     visited.add(id);
     if (node.mesh !== undefined) {
       const instancing = node.extensions?.EXT_mesh_gpu_instancing?.attributes;
@@ -197,7 +213,7 @@ export function checkGLB(bytes: ArrayBuffer) {
         triangles > 2_000_000 ||
         instances > 100_000
       )
-        throw Error(
+        throw new SceneError(
           "Choose a GLB with visible meshes and at most 2 million triangles.",
         );
     }
@@ -210,7 +226,15 @@ export function checkGLB(bytes: ArrayBuffer) {
     for (const id of scene.nodes ?? []) visit(id, 0);
     if (index === (doc.scene ?? 0)) visible = triangles > 0;
   }
-  if (!visible) throw Error("This model has no visible geometry.");
+  if (!visible) throw new SceneError("This model has no visible geometry.");
+}
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }
 export function showcase(images: string[]) {
   if (
@@ -220,16 +244,19 @@ export function showcase(images: string[]) {
     )
   )
     throw Error("Invalid frame");
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Product turntable</title>
+  // Keep translated strings in escaped HTML. The script reads labels from the DOM.
+  const label = (key: string) => escapeHtml(t(key));
+  return `<!doctype html><html lang="${escapeHtml(locale())}" dir="${rtl() ? "rtl" : "ltr"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${label("Product turntable")}</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#13161c;color:#eee;font:15px system-ui;display:grid;place-content:center;gap:22px;min-height:100svh}
-img{display:block;max-width:94vw;max-height:80svh;touch-action:none;cursor:grab;margin:auto;border-radius:12px}nav{display:flex;align-items:center;justify-content:center;gap:12px}button{border:1px solid #68707f;border-radius:25px;padding:9px 14px;background:#212832;color:white;font:inherit;cursor:pointer}input{max-width:30vw}
-</style><img draggable="false" alt="Rotatable product presentation. Drag or press arrow keys."><nav><button id="play">Play</button><input aria-label="Rotation" type="range" min="0" value="0"><span>Drag to rotate</span></nav>
+img{display:block;max-width:94vw;max-height:80svh;touch-action:none;cursor:grab;margin:auto;border-radius:12px}nav{display:flex;flex-wrap:wrap;max-width:94vw;align-items:center;justify-content:center;gap:12px;text-align:center;overflow-wrap:anywhere}button{border:1px solid #68707f;border-radius:25px;padding:9px 14px;background:#212832;color:white;font:inherit;cursor:pointer}input{max-width:30vw}
+</style><img draggable="false" alt="${label("Rotatable product presentation. Drag or press arrow keys.")}"><nav><button id="play" data-pause="${label("Pause")}">${label("Play")}</button><input dir="ltr" aria-label="${label("Rotation")}" type="range" min="0" value="0"><span>${label("Drag to rotate")}</span></nav>
 <script>
 const frames=${JSON.stringify(images)}, img=document.querySelector("img"),slider=document.querySelector("input"),button=document.querySelector("button");
+const playLabel=button.textContent,pauseLabel=button.dataset.pause;
 let i=0,t=0,start;slider.max=frames.length-1;
 function go(k){i=(k%frames.length+frames.length)%frames.length;slider.value=i;img.src=frames[i]}
-function stop(){clearInterval(t);t=0;button.textContent="Play"}
-button.onclick=()=>{if(t)stop();else{button.textContent="Pause";t=setInterval(()=>go(i+1),100)}};
+function stop(){clearInterval(t);t=0;button.textContent=playLabel}
+button.onclick=()=>{if(t)stop();else{button.textContent=pauseLabel;t=setInterval(()=>go(i+1),100)}};
 img.onpointerdown=e=>{if(!e.isPrimary||e.button!==0||start)return;stop();img.setPointerCapture(e.pointerId);start=[e.clientX,i,e.pointerId]};
 img.onlostpointercapture=e=>{if(start&&start[2]===e.pointerId)start=null};
 img.onpointermove=e=>{if(start&&start[2]===e.pointerId&&img.hasPointerCapture(e.pointerId))go(start[1]+Math.round((start[0]-e.clientX)*frames.length/img.width))};
