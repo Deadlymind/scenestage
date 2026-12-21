@@ -12,15 +12,19 @@ export function download(
   document.body.append(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 export const clamp = (n: number, min: number, max: number) =>
   Math.min(max, Math.max(min, n));
-export function raster(canvas: HTMLCanvasElement): Promise<Blob> {
+export function raster(
+  canvas: HTMLCanvasElement,
+  mime = "image/png",
+): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (b) => (b ? resolve(b) : reject(new Error("Image too large"))),
-      "image/png",
+      mime,
+      0.93,
     ),
   );
 }

@@ -14,9 +14,12 @@ import {
 import type { studio } from "./renderer";
 import {
   defaults,
+  centered,
+  filename,
   formats,
   dimensions,
   presets,
+  views,
   showcase,
   type Settings,
 } from "./scene";
@@ -25,15 +28,20 @@ import "./studio.css";
 
 type Engine = ReturnType<typeof studio>;
 const examples = ["Camera", "Headset", "Vase"];
+const formatsOut = { PNG: "image/png", WebP: "image/webp", JPEG: "image/jpeg" };
 export default function SceneStage() {
   const engine = useRef<Engine | null>(null),
     preview = useRef<HTMLCanvasElement>(null),
     file = useRef<HTMLInputElement>(null);
   const drag = useRef<number[] | null>(null);
+  const cancel = useRef(false);
   const [s, set] = useState(defaults),
     [name, choose] = useState("Camera"),
     [faces, count] = useState(0),
     [size, pixels] = useState(1600);
+  const [imageType, setType] = useState<keyof typeof formatsOut>("PNG");
+  const [steps, setSteps] = useState(24);
+  const [previewPixels, setPreviewPixels] = useState(0);
   const [working, status] = useState("Preparing studio…"),
     [error, notify] = useState(""),
     [playing, play] = useState(false);
@@ -68,12 +76,11 @@ export default function SceneStage() {
     };
   }, []);
   useEffect(() => {
-    if (!faces) return;
-    let frame = 0;
-    function render() {
-      if (preview.current && engine.current) {
-        const target = preview.current;
-        const long = Math.min(
+    const target = preview.current;
+    if (!target) return;
+    const observer = new ResizeObserver(() => {
+      setPreviewPixels(
+        Math.min(
           1650,
           Math.max(
             520,
@@ -82,21 +89,22 @@ export default function SceneStage() {
                 Math.min(2, devicePixelRatio),
             ),
           ),
-        );
-        engine.current.paint(s, target, long);
-      }
-    }
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(render);
+        ),
+      );
     });
-    if (preview.current) observer.observe(preview.current);
-    render();
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [s, faces, name]);
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!faces || busy || !previewPixels || !preview.current || !engine.current)
+      return;
+    try {
+      engine.current.paint(s, preview.current, previewPixels);
+    } catch {
+      play(false);
+      notify("Preview failed. Try a simpler model or reload the page.");
+    }
+  }, [s, faces, busy, previewPixels]);
   useEffect(() => {
     if (!playing || busy) return;
     let frame = 0,
@@ -124,19 +132,22 @@ export default function SceneStage() {
     patch({
       angle: value === "Headset" ? 48 : 28,
       tilt: 16,
-      zoom: 100,
+      ...centered,
       tint: false,
     });
   }
   async function open(f: File) {
-    if (!engine.current || busy) return;
+    const api = engine.current;
+    if (!api || busy) return;
     play(false);
     notify("");
     status("Opening model…");
     try {
-      count(await engine.current.load(f));
+      const total = await api.load(f);
+      if (api !== engine.current) return;
+      count(total);
       choose(f.name);
-      patch({ angle: 22, tilt: 15, zoom: 100, tint: false });
+      patch({ angle: 22, tilt: 15, ...centered, tint: false });
     } catch (e) {
       notify(
         e instanceof Error && e.message.length < 140
@@ -153,31 +164,69 @@ export default function SceneStage() {
     play(false);
     notify("");
     status("Rendering…");
+    cancel.current = false;
     const c = document.createElement("canvas");
     try {
       if (html) {
         const frames: string[] = [];
-        for (let i = 0; i < 24; i++) {
-          status("Rendering view " + (i + 1) + " of 24");
+        for (let i = 0; i < steps; i++) {
+          status("Rendering view " + (i + 1) + " of " + steps);
           await new Promise<void>((r) => requestAnimationFrame(() => r()));
-          api.paint({ ...s, angle: s.angle + i * 15 }, c, 840);
+          if (api !== engine.current || cancel.current) return;
+          api.paint({ ...s, angle: s.angle + (i * 360) / steps }, c, 840);
           frames.push(c.toDataURL("image/webp", 0.87));
         }
-        download(showcase(frames), "turntable.html", "text/html");
+        download(
+          showcase(frames),
+          filename(name, "turntable.html"),
+          "text/html",
+        );
       } else {
         api.paint(s, c, size);
-        download(await raster(c), "product.png");
+        if (imageType === "JPEG" && s.transparent) {
+          const ctx = c.getContext("2d")!;
+          ctx.globalCompositeOperation = "destination-over";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+        }
+        const blob = await raster(c, formatsOut[imageType]);
+        if (api !== engine.current) return;
+        const ext =
+          blob.type === "image/jpeg"
+            ? "jpg"
+            : blob.type === "image/webp"
+              ? "webp"
+              : "png";
+        download(blob, filename(name, w + "x" + h + "." + ext));
+        if (blob.type !== formatsOut[imageType])
+          notify(
+            "Your browser saved a PNG because the selected format is unavailable.",
+          );
       }
     } catch {
       notify(
         "Rendering failed. Try reducing the output resolution or model complexity.",
       );
     } finally {
+      c.width = 1;
+      c.height = 1;
+      api.trim();
       status("");
     }
   }
   function range(
-    key: "tilt" | "angle" | "zoom" | "light" | "power",
+    key:
+      | "tilt"
+      | "angle"
+      | "zoom"
+      | "light"
+      | "power"
+      | "height"
+      | "fill"
+      | "rimPower"
+      | "x"
+      | "y"
+      | "gradient",
     label: string,
     min: number,
     max: number,
@@ -194,6 +243,7 @@ export default function SceneStage() {
         </span>
         <input
           type="range"
+          aria-label={label}
           min={min}
           max={max}
           value={s[key]}
@@ -248,7 +298,7 @@ export default function SceneStage() {
             onClick={() => output(false)}
           >
             <Download />
-            Export PNG
+            Export {imageType}
           </button>
         </div>
       </div>
@@ -263,7 +313,13 @@ export default function SceneStage() {
             <div className="bar">
               <div className="tools">
                 <Box />
-                <b className="file">{name}</b>
+                <b className="file" title={name} translate="no">
+                  {name}
+                </b>
+                <span className="code">
+                  {faces.toLocaleString("en-US")}{" "}
+                  {faces === 1 ? "triangle" : "triangles"}
+                </span>
               </div>
               <div className="panes">
                 {(Object.keys(formats) as (keyof typeof formats)[]).map((k) => (
@@ -288,31 +344,65 @@ export default function SceneStage() {
               }}
             >
               <canvas
-                aria-label="Product preview. Drag to change camera angle."
+                aria-label="Product preview. Drag or use the arrow keys to orbit. Press Home to fit."
+                tabIndex={disabled ? -1 : 0}
                 ref={preview}
                 style={{
                   aspectRatio: formats[s.format],
-                  width: "min(100%, " + formats[s.format] * 59 + "vh)",
+                  width:
+                    "min(100%, calc(" +
+                    formats[s.format] +
+                    " * var(--preview-height, 59vh)))",
                   height: "auto",
                 }}
+                onKeyDown={(e) => {
+                  if (disabled || e.ctrlKey || e.altKey || e.metaKey) return;
+                  const step = e.shiftKey ? 15 : 5;
+                  if (e.key === "Home") patch(centered);
+                  else if (e.key === "ArrowLeft" || e.key === "ArrowRight")
+                    patch({
+                      angle:
+                        (s.angle +
+                          (e.key === "ArrowLeft" ? -step : step) +
+                          360) %
+                        360,
+                    });
+                  else if (e.key === "ArrowUp" || e.key === "ArrowDown")
+                    patch({
+                      tilt: clamp(
+                        s.tilt + (e.key === "ArrowUp" ? step : -step),
+                        0,
+                        90,
+                      ),
+                    });
+                  else return;
+                  play(false);
+                  e.preventDefault();
+                }}
                 onPointerDown={(e) => {
-                  if (disabled) return;
+                  if (disabled || !e.isPrimary || e.button !== 0) return;
                   e.currentTarget.setPointerCapture(e.pointerId);
                   play(false);
                   drag.current = [e.clientX, e.clientY, s.angle, s.tilt];
                 }}
-                onLostPointerCapture={() => {
-                  drag.current = null;
+                onLostPointerCapture={(e) => {
+                  if (e.isPrimary) drag.current = null;
                 }}
                 onPointerMove={(e) => {
-                  if (!drag.current || disabled) return;
+                  if (
+                    !drag.current ||
+                    disabled ||
+                    !e.isPrimary ||
+                    !e.currentTarget.hasPointerCapture(e.pointerId)
+                  )
+                    return;
                   const [x, y, angle, tilt] = drag.current;
                   patch({
                     angle: (angle - (e.clientX - x) * 0.48 + 3600) % 360,
                     tilt: clamp(
                       Math.round(tilt + (e.clientY - y) * 0.35),
                       0,
-                      85,
+                      90,
                     ),
                   });
                 }}
@@ -320,6 +410,17 @@ export default function SceneStage() {
               {working && (
                 <span className="loading" role="status">
                   {working}
+                  {working.startsWith("Rendering view") && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        cancel.current = true;
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  )}
                 </span>
               )}
             </div>
@@ -336,11 +437,21 @@ export default function SceneStage() {
                 </button>
                 <button
                   type="button"
+                  className="btn"
+                  disabled={disabled}
+                  title="Center the model and fit the full rotation"
+                  onClick={() => patch(centered)}
+                >
+                  Fit
+                </button>
+                <button
+                  type="button"
                   className="tool"
                   disabled={disabled}
                   aria-label="Reset shot"
                   onClick={() => {
                     play(false);
+                    notify("");
                     set(defaults);
                   }}
                 >
@@ -351,9 +462,22 @@ export default function SceneStage() {
                 <Orbit />
                 Drag to orbit
               </span>
-              <span className="code">
-                {faces.toLocaleString("en-US")} triangles
-              </span>
+              <div className="panes views">
+                {Object.entries(views).map(([view, [angle, tilt]]) => (
+                  <button
+                    type="button"
+                    key={view}
+                    disabled={disabled}
+                    aria-pressed={s.angle % 360 === angle && s.tilt === tilt}
+                    onClick={() => {
+                      play(false);
+                      patch({ angle, tilt });
+                    }}
+                  >
+                    {view}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
           <div className="card controls">
@@ -395,6 +519,8 @@ export default function SceneStage() {
                     aria-pressed={
                       s.backdrop === backdrop &&
                       s.floor === floor &&
+                      s.key === key &&
+                      s.rim === rim &&
                       !s.transparent
                     }
                     onClick={() =>
@@ -420,6 +546,7 @@ export default function SceneStage() {
               <div className="tools">
                 <input
                   aria-label="Backdrop top"
+                  title="Backdrop top"
                   type="color"
                   disabled={s.transparent}
                   value={s.backdrop}
@@ -427,6 +554,7 @@ export default function SceneStage() {
                 />
                 <input
                   aria-label="Backdrop bottom"
+                  title="Backdrop bottom"
                   type="color"
                   disabled={s.transparent}
                   value={s.floor}
@@ -453,31 +581,88 @@ export default function SceneStage() {
                 />
                 Shadows
               </label>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={s.tint}
-                  onChange={(e) => patch({ tint: e.target.checked })}
-                />
-                Tint
+              <div className="tools">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={s.tint}
+                    onChange={(e) => patch({ tint: e.target.checked })}
+                  />
+                  Tint
+                </label>
                 <input
                   aria-label="Material tint"
+                  title="Material tint"
                   type="color"
                   value={s.tone}
                   onChange={(e) => patch({ tone: e.target.value, tint: true })}
                 />
-              </label>
+              </div>
             </div>
+            <details className="advanced">
+              <summary>More lighting</summary>
+              <div className="part">
+                <div className="tools end">
+                  <label className="check">
+                    Key light
+                    <input
+                      type="color"
+                      title="Key light"
+                      value={s.key}
+                      onChange={(e) => patch({ key: e.target.value })}
+                    />
+                  </label>
+                  <label className="check">
+                    Rim light
+                    <input
+                      type="color"
+                      title="Rim light"
+                      value={s.rim}
+                      onChange={(e) => patch({ rim: e.target.value })}
+                    />
+                  </label>
+                </div>
+                {range("height", "Light elevation", 15, 85)}
+                {range("rimPower", "Rim intensity", 0, 200, "%")}
+                {range("fill", "Ambient fill", 0, 200, "%")}
+                {!s.transparent &&
+                  range("gradient", "Backdrop angle", -180, 180)}
+              </div>
+            </details>
           </div>
           <div className="part">
             <h2>Camera</h2>
             {range("angle", "Orbit", 0, 360)}
-            {range("tilt", "Elevation", 0, 85)}
+            {range("tilt", "Elevation", 0, 90)}
             {range("zoom", "Zoom", 55, 180, "%")}
+            <details className="advanced">
+              <summary>Position</summary>
+              <div className="part">
+                {range("x", "Horizontal offset", -45, 45, "%")}
+                {range("y", "Vertical offset", -45, 45, "%")}
+              </div>
+            </details>
           </div>
           <div className="part">
             <label>
-              PNG resolution
+              Image format
+              <select
+                className="field"
+                value={imageType}
+                onChange={(e) =>
+                  setType(e.target.value as keyof typeof formatsOut)
+                }
+              >
+                {Object.keys(formatsOut).map((type) => (
+                  <option key={type}>{type}</option>
+                ))}
+              </select>
+            </label>
+            {imageType === "JPEG" && s.transparent && (
+              <p className="hint">JPEG replaces transparency with white.</p>
+            )}
+            <label>
+              {imageType} resolution
               <select
                 className="field"
                 value={size}
@@ -493,9 +678,23 @@ export default function SceneStage() {
                 })}
               </select>
             </label>
+            <label>
+              HTML frames
+              <select
+                className="field"
+                value={steps}
+                onChange={(e) => setSteps(+e.target.value)}
+              >
+                {[12, 24, 36].map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
             <p className="hint">
-              {w} × {h} PNG or an offline HTML viewer with 24 interactive frames
-              at 840 px on the long edge.
+              {w} × {h} {imageType} or an offline HTML viewer with {steps}{" "}
+              interactive frames at 840 px on the long edge.
             </p>
           </div>
         </fieldset>

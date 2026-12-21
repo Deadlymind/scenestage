@@ -13,12 +13,24 @@ export const presets = {
   Midnight: ["#3c435b", "#10141e", "#bddbff", "#ff8759"],
   Studio: ["#ffffff", "#ffffff", "#ffffff", "#ffffff"],
 };
+export const views = {
+  Front: [0, 0],
+  Side: [90, 0],
+  Back: [180, 0],
+  Top: [0, 90],
+  "¾ view": [35, 24],
+} as const;
+export const centered = { zoom: 100, x: 0, y: 0 };
 export const defaults = {
   angle: 28,
   tilt: 16,
-  zoom: 100,
+  ...centered,
   light: -38,
+  height: 48,
+  rimPower: 100,
+  fill: 100,
   power: 100,
+  gradient: 10,
   shadow: true,
   tone: "#bd522a",
   tint: false,
@@ -30,15 +42,48 @@ export const defaults = {
   transparent: false,
 };
 export type Settings = typeof defaults;
+// Enclose the normalized model throughout the orbit, including deep or boxy
+// objects. The limiting field of view in portrait is horizontal.
+export function orbitDistance(radius: number, aspect: number) {
+  const tangent = Math.tan(Math.PI / 12) * Math.min(1, aspect);
+  return radius / Math.sin(Math.atan(0.88 * tangent));
+}
+export function filename(model: string, suffix: string) {
+  const stem = model
+    .replace(/\.glb$/i, "")
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{N}_-]+/gu, "-")
+    .slice(0, 70)
+    .replace(/^-+|-+$/g, "");
+  return (stem || "product") + "-" + suffix;
+}
 export function dimensions(frame: keyof typeof formats, pixels: number) {
   const ratio = formats[frame];
   return ratio >= 1
     ? { w: pixels, h: Math.round(pixels / ratio) }
     : { w: Math.round(pixels * ratio), h: pixels };
 }
+function sceneJSON(bytes: Uint8Array) {
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw Error("Invalid GLB scene definition. Export the model again.");
+  }
+}
+const widths = new Map([
+  ["SCALAR", 1],
+  ["VEC2", 2],
+  ["VEC3", 3],
+  ["VEC4", 4],
+  ["MAT2", 4],
+  ["MAT3", 9],
+  ["MAT4", 16],
+]);
 export function checkGLB(bytes: ArrayBuffer) {
-  if (bytes.byteLength < 24 || bytes.byteLength > 60 * 1024 * 1024)
+  if (bytes.byteLength > 60 * 1024 * 1024)
     throw Error("Choose a GLB under 60 MB.");
+  if (bytes.byteLength < 24)
+    throw Error("Choose a binary glTF 2.0 file (.glb).");
   const v = new DataView(bytes);
   if (
     v.getUint32(0, true) !== 0x46546c67 ||
@@ -50,29 +95,31 @@ export function checkGLB(bytes: ArrayBuffer) {
   const n = v.getUint32(12, true);
   if (n > bytes.byteLength - 20 || n > 8_000_000)
     throw Error("Invalid or unusually large scene definition.");
-  const doc = JSON.parse(
-    new TextDecoder().decode(new Uint8Array(bytes, 20, n)),
-  );
-  if (!doc?.meshes?.length) throw Error("This GLB contains no meshes.");
+  const doc = sceneJSON(new Uint8Array(bytes, 20, n));
+  if (!Array.isArray(doc?.meshes) || !doc.meshes.length)
+    throw Error("This GLB contains no meshes.");
   for (const item of [...(doc.images || []), ...(doc.buffers || [])]) {
     if (
-      item.uri &&
-      !/^data:(image\/(webp|png|jpeg|avif)|application\/(octet-stream|gltf-buffer));base64,/i.test(
-        item.uri,
-      )
+      item.uri !== undefined &&
+      (typeof item.uri !== "string" ||
+        !/^data:(image\/(webp|png|jpeg|avif)|application\/(octet-stream|gltf-buffer));base64,/i.test(
+          item.uri,
+        ))
     )
       throw Error(
         "External files are disabled. Export a GLB with embedded textures.",
       );
   }
-  const unsupported = [
-    "KHR_draco_mesh_compression",
-    "EXT_meshopt_compression",
-    "KHR_meshopt_compression",
-    "KHR_texture_basisu",
-  ];
   if (
-    doc.extensionsRequired?.some((name: string) => unsupported.includes(name))
+    doc.extensionsUsed?.includes("KHR_draco_mesh_compression") ||
+    doc.extensionsRequired?.some((name: string) =>
+      [
+        "KHR_draco_mesh_compression",
+        "EXT_meshopt_compression",
+        "KHR_meshopt_compression",
+        "KHR_texture_basisu",
+      ].includes(name),
+    )
   )
     throw Error(
       "Export your model without Draco, meshopt or KTX2 compression.",
@@ -84,6 +131,86 @@ export function checkGLB(bytes: ArrayBuffer) {
     doc.accessors?.some((a: { count: number }) => a.count > 8_000_000)
   )
     throw Error("Use a smaller GLB with fewer meshes or textures.");
+  if (doc.asset?.version !== "2.0")
+    throw Error("Choose a binary glTF 2.0 file (.glb).");
+  if (
+    n % 4 ||
+    (20 + n < bytes.byteLength &&
+      (28 + n > bytes.byteLength ||
+        v.getUint32(24 + n, true) !== 0x004e4942 ||
+        v.getUint32(20 + n, true) > bytes.byteLength - 28 - n))
+  )
+    throw Error("This GLB has a damaged binary chunk.");
+  // Sparse accessors and repeated instances can be much larger than the file.
+  let values = 0;
+  for (const a of doc.accessors ?? []) {
+    const width = widths.get(a.type);
+    if (!width || !Number.isSafeInteger(a.count) || a.count <= 0)
+      throw Error("Invalid model attribute.");
+    values += width * a.count;
+    if (values > 48_000_000)
+      throw Error("Use a smaller GLB with fewer meshes or textures.");
+  }
+  const meshes = doc.meshes.map(
+    (mesh: {
+      primitives: {
+        indices?: number;
+        attributes: { POSITION: number };
+        mode?: number;
+      }[];
+    }) => {
+      let triangles = 0;
+      for (const primitive of mesh.primitives) {
+        const mode = primitive.mode ?? 4;
+        if (mode < 4) continue;
+        const position = doc.accessors?.[primitive.attributes?.POSITION];
+        const vertices =
+          doc.accessors?.[primitive.indices ?? primitive.attributes?.POSITION]
+            ?.count;
+        if (
+          position?.type !== "VEC3" ||
+          !vertices ||
+          vertices < 3 ||
+          (mode === 4 && vertices % 3)
+        )
+          throw Error("Missing triangle geometry.");
+        triangles += mode === 4 ? Math.ceil(vertices / 3) : vertices - 2;
+      }
+      return triangles;
+    },
+  );
+  let triangles = 0;
+  const visited = new Set<number>();
+  function visit(id: number, depth: number) {
+    const node = doc.nodes?.[id];
+    if (!node || visited.has(id) || depth > 256)
+      throw Error("Invalid or excessively deep model hierarchy.");
+    visited.add(id);
+    if (node.mesh !== undefined) {
+      const instancing = node.extensions?.EXT_mesh_gpu_instancing?.attributes;
+      const instances = instancing
+        ? doc.accessors?.[Number(Object.values(instancing)[0])]?.count
+        : 1;
+      triangles += meshes[node.mesh] * instances;
+      if (
+        !Number.isSafeInteger(triangles) ||
+        triangles > 2_000_000 ||
+        instances > 100_000
+      )
+        throw Error(
+          "Choose a GLB with visible meshes and at most 2 million triangles.",
+        );
+    }
+    for (const child of node.children ?? []) visit(child, depth + 1);
+  }
+  let visible = false;
+  for (const [index, scene] of (doc.scenes ?? []).entries()) {
+    triangles = 0;
+    visited.clear();
+    for (const id of scene.nodes ?? []) visit(id, 0);
+    if (index === (doc.scene ?? 0)) visible = triangles > 0;
+  }
+  if (!visible) throw Error("This model has no visible geometry.");
 }
 export function showcase(images: string[]) {
   if (
@@ -103,8 +230,9 @@ let i=0,t=0,start;slider.max=frames.length-1;
 function go(k){i=(k%frames.length+frames.length)%frames.length;slider.value=i;img.src=frames[i]}
 function stop(){clearInterval(t);t=0;button.textContent="Play"}
 button.onclick=()=>{if(t)stop();else{button.textContent="Pause";t=setInterval(()=>go(i+1),100)}};
-img.onpointerdown=e=>{stop();img.setPointerCapture(e.pointerId);start=[e.clientX,i]};
-img.onpointermove=e=>{if(start&&img.hasPointerCapture(e.pointerId))go(start[1]+Math.round((start[0]-e.clientX)*frames.length/img.width))};
+img.onpointerdown=e=>{if(!e.isPrimary||e.button!==0||start)return;stop();img.setPointerCapture(e.pointerId);start=[e.clientX,i,e.pointerId]};
+img.onlostpointercapture=e=>{if(start&&start[2]===e.pointerId)start=null};
+img.onpointermove=e=>{if(start&&start[2]===e.pointerId&&img.hasPointerCapture(e.pointerId))go(start[1]+Math.round((start[0]-e.clientX)*frames.length/img.width))};
 slider.oninput=()=>{stop();go(+slider.value)};
 document.onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();stop();go(i+(e.key==="ArrowRight"?1:-1))}};
 go(0);
