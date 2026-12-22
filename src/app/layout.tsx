@@ -14,7 +14,7 @@ const text = Funnel_Sans({ subsets: ["latin", "latin-ext"], display: "swap", var
 
 export const metadata: Metadata = {
   metadataBase: new URL(address),
-  title: `${name} — Turn 3D models and mock-ups into product photos`,
+  title: `Product photos from 3D models and mock-ups · ${name}`,
   description: promise,
   alternates: { canonical: "/" },
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }], apple: "/icons/apple.png" },

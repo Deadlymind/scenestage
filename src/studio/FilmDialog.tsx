@@ -3,12 +3,13 @@ import { Film, RotateCcw, RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t } from "@/i18n";
 import { fileName, save } from "@/kit";
+import { Range } from "@/parts/range";
 import { useJob } from "@/parts/use-job";
 import { type FilmOrder, filmPixels, filmRates, filmSeconds, filmSizes } from "@/stage/orders";
 import type { StageSet } from "@/stage/set";
 import { useLocale } from "@/use-locale";
 import { Dialog, Progress } from "./Dialog";
-import { Choice, Range } from "./fields";
+import { Choice } from "./fields";
 import { TurnPreview } from "./TurnPreview";
 import { titleOf } from "./title";
 

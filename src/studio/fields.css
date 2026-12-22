@@ -1,0 +1,302 @@
+/* The controls. */
+.group {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.1rem;
+  padding-block-start: 0.9rem;
+  border-block-start: 1px solid var(--hair);
+}
+.panel > .group:first-child {
+  margin-block-start: 0;
+  padding-block-start: 0;
+  border: 0;
+}
+.fine {
+  color: var(--soft);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.choice legend {
+  padding-block-end: 0.35rem;
+  font-size: 0.9375rem;
+}
+.choice > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5px;
+  padding: 1.5px;
+  background: var(--line);
+}
+.choice label {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  grid-auto-flow: column;
+  place-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.35rem;
+  padding: 0.3rem 0.6rem;
+  background: var(--sheet);
+  font-size: 0.9375rem;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+.choice-icons label {
+  flex-basis: 3.6rem;
+  grid-auto-flow: row;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.3rem 0.4rem;
+  font-size: 0.875rem;
+}
+.choice label:hover {
+  background: color-mix(in srgb, var(--ink) 10%, var(--sheet));
+}
+.choice label:has(:checked) {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice label:has(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.colour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+.colour > label {
+  font-size: 0.9375rem;
+}
+.colour-well {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.colour-well input[type="color"] {
+  width: 3.25rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  background: none;
+  cursor: pointer;
+}
+.colour-well input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.colour-well input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+.colour-well input[type="color"]::-moz-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+.colour-well input[type="text"] {
+  width: 5.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 0;
+  border-block-end: 1.5px solid var(--line);
+  background: none;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.swatches {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.swatches button {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  outline: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent);
+  outline-offset: -1.5px;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.swatches button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+.swatches-fade button {
+  width: 3rem;
+  height: 2.4rem;
+}
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2rem;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.switch input {
+  position: relative;
+  appearance: none;
+  flex: none;
+  width: 2.6rem;
+  height: 1.45rem;
+  margin: 0;
+  border: 2px solid var(--line);
+  border-radius: 0.75rem;
+  background: none;
+  cursor: pointer;
+}
+.switch input::before {
+  content: "";
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-start: 2px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--line);
+  transition: translate 0.12s;
+}
+.switch input:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.switch input:checked::before {
+  background: var(--paper);
+  translate: 1.15rem 0;
+}
+[dir="rtl"] .switch input:checked::before {
+  translate: -1.15rem 0;
+}
+.text-field,
+.select-field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9375rem;
+}
+.studio :is(.text-field input, .select-field select, .list-order > :is(input[type="text"], select), .list-angle > input[type="text"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.35rem;
+  padding: 0.3rem 0.6rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  font-size: 1rem;
+}
+.studio select {
+  cursor: pointer;
+}
+.studio select option {
+  background: var(--paper);
+  color: var(--ink);
+}
+.row-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.row-tools .btn {
+  flex: 1 1 auto;
+}
+.group .btn {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.9375rem;
+}
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5px;
+  padding: 1.5px;
+  background: var(--line);
+}
+.views button {
+  flex: 1 1 auto;
+  min-height: 2.35rem;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  background: var(--sheet);
+  font-size: 0.9375rem;
+}
+.views button:hover {
+  background: color-mix(in srgb, var(--ink) 10%, var(--sheet));
+}
+.views button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+
+/* The unrolled label. */
+.label-sheet {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  overflow: clip;
+  outline: 1.5px solid var(--line);
+}
+.label-sheet[data-movable] {
+  touch-action: none;
+  cursor: grab;
+}
+.label-sheet[data-movable]:active {
+  cursor: grabbing;
+}
+.label-sheet:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.label-sheet canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* Everything that is not in front is shaded. */
+.label-sheet i {
+  position: absolute;
+  inset-block: 0;
+  box-shadow: 0 0 0 100vmax rgb(16 27 31 / 0.34);
+  outline: 1.5px dashed #ffffff;
+  outline-offset: -1px;
+  pointer-events: none;
+}
+
+@media (max-width: 1240px) {
+  .studio .range {
+    grid-template-columns: 6.2rem minmax(3rem, 1fr) 4.9rem;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .colour-well input[type="color"],
+  .colour-well input[type="text"],
+  .choice label,
+  .views button,
+  .switch,
+  .group .btn,
+  .studio :is(.text-field input, .select-field select) {
+    min-height: 2.75rem;
+  }
+  .swatches button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}

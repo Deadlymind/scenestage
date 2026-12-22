@@ -11,6 +11,6 @@ export const questions: readonly (readonly [question: string, answer: string])[]
   ["What does the HTML file contain?", "The viewer uses a sequence of rendered frames. It does not include the source model."],
   ["Why can I not save a film?", "Films are written with a part of the browser that Safari and some older browsers do not have for the WebM format. Use a current Chrome, Edge or Firefox, or save the 360° page instead: it works everywhere."],
   ["Where are my files processed?", "Your files are processed in this tab."],
-  ["What does this browser remember?", "Your last set with the files it uses, the look of the site, your language and your theme. You can clear all of it on the privacy page."],
+  ["What does this browser remember?", "Your last set with the files it uses, the look of the site, the sizes you chose, your language and your theme. The privacy page has a button that clears the set, its files and your choices. Language and theme are changed in the header."],
   ["May I use the pictures for my shop?", "Yes. The pictures are yours, there is no watermark, and nobody has to be named."],
 ];

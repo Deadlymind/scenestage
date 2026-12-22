@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { Pinned } from "@/parts/Pinned";
 import { StudioLink } from "@/parts/StudioLink";
 import { about } from "../about";
 import { questions } from "./questions";
@@ -19,6 +20,7 @@ export default function Page() {
       <header>
         <h1>Good questions</h1>
         <StudioLink className="btn btn-main">Open the studio</StudioLink>
+        <Pinned still="turntable-arctic" width={960} height={768} alt="A book called The long wait and a mug that says Later, on pink paper" />
       </header>
       <div className="answers">
         {questions.map(([question, answer], index) => (

@@ -3,12 +3,13 @@
 import { ImagePlus } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { LookPicker } from "@/parts/LookPicker";
+import { Range } from "@/parts/range";
 import { pictureTypes } from "@/stage/files";
 import { looks } from "@/stage/looks";
 import { backdropNames, floorNames } from "@/stage/names";
 import { type Backdrop, type Floor, floors, type LookId, lookIds, ranges, type StageSet } from "@/stage/set";
 import { useLocale } from "@/use-locale";
-import { Choice, Colour, Group, Range, Switch } from "./fields";
+import { Choice, Colour, Group, Switch } from "./fields";
 
 const kinds = ["paper", "fade", "picture", "none"] as const satisfies readonly Backdrop["kind"][];
 const icons: Record<Backdrop["kind"], ReactNode> = {

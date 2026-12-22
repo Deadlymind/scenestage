@@ -117,6 +117,15 @@
 *::after {
   box-sizing: border-box;
 }
+/* The kit lists its own two keys twice, the first time without a name. */
+.k-shortcut-groups div:has(> dt:empty),
+.k-shortcut-groups section:not(:has(dt:not(:empty))) {
+  display: none;
+}
+/* While a sheet of the kit is open, the place of the scroll bar is as dark as the page. */
+html:has(.k-sheet[open]) {
+  background: color-mix(in srgb, rgb(8 10 16) 52%, var(--paper));
+}
 html {
   background: var(--paper);
   color: var(--ink);
@@ -298,6 +307,7 @@ canvas {
 .gels {
   /* The strips bring their own colours, their marks are those of the page. */
   --mark: var(--ink);
+  --under: var(--paper);
   display: flex;
   gap: 0.4rem;
 }
@@ -344,7 +354,7 @@ canvas {
   outline: 3px solid var(--mark);
   outline-offset: 5px;
 }
-/* On a wide screen the strips hang from the rail. */
+/* On a wide screen the strips hang from the rail. A name comes out when a strip is touched. */
 @media (min-width: 900px) {
   .hanging {
     position: relative;
@@ -362,16 +372,20 @@ canvas {
   }
   .hanging .gel-name {
     position: absolute;
-    inset-inline-end: calc(100% + 0.9rem);
+    z-index: 2;
+    inset-inline-start: calc(100% + 0.8rem);
     inset-block-start: 50%;
+    padding: 0.3rem 0.6rem;
     translate: 0 -50%;
-    color: var(--mark);
+    background: var(--mark);
+    color: var(--under);
     font-weight: 600;
     white-space: nowrap;
     opacity: 0;
+    pointer-events: none;
     transition: opacity 0.15s;
   }
-  .hanging :is(.gel:hover, .gel:has(:checked), .gel:has(:focus-visible)) .gel-name {
+  .hanging :is(.gel:hover, .gel:has(:focus-visible)) .gel-name {
     opacity: 1;
   }
 }
@@ -486,13 +500,6 @@ canvas {
   from {
     opacity: 0.9;
   }
-}
-
-/* A page of text. */
-.sheet {
-  max-width: 68rem;
-  margin-inline: auto;
-  padding: clamp(2.5rem, 7vw, 6rem) var(--edge);
 }
 
 @media (prefers-reduced-motion: reduce) {

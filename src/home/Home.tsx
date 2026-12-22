@@ -12,7 +12,7 @@ import "./home.css";
 
 const sheet: readonly (readonly [string, string])[] = [
   ["Pictures", "PNG, WebP and JPEG up to 4096 pixels, in five formats, with the background you built or with none at all"],
-  ["Films", "One full turn as a WebM film, 2 to 20 seconds long and up to 1080 pixels high"],
+  ["Films", "One full turn as a WebM film, 2 to 20 seconds long and up to Full HD"],
   ["360° pages", "A single HTML file that turns by dragging and needs no connection"],
   ["Shot list", "Every angle in every size you need, taken in one go and packed into a ZIP, with a plan of the lights"],
   ["Products", "Bottle, can, box, phone, book and mug from measurements, or your own GLB model up to 60 MB"],

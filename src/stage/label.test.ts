@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fill, firstSize, lines, wrap } from "./label";
+import { fill, firstSize, lines, stepOf, wrap } from "./label";
 
 // Every letter is as wide as the type is high times 0.6.
 const wide = (text: string) => text.length * 0.6;
@@ -19,6 +19,11 @@ it("finds the largest type that fits, in as many lines as that takes", () => {
     [flat, 200],
   ] as const)
     for (const row of rows) expect(wide(row) * size).toBeLessThanOrEqual(width + 0.01);
+});
+
+it("gives letters that reach down more room below", () => {
+  expect(stepOf("Soap")).toBeGreaterThan(stepOf("Later"));
+  expect(stepOf("石鹸")).toBeGreaterThan(stepOf("Soap"));
 });
 
 it("wraps a sentence into a room", () => {

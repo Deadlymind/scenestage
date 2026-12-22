@@ -4,7 +4,7 @@ import { staged } from "@/stage/looks";
 import { boundsOf } from "@/stage/measure";
 import { areaOf, productAt, widest } from "@/stage/pick";
 import { limits, product, seenFrom } from "@/stage/set";
-import { addLamp, addProduct, copyProduct, isAt, keepAngle, nextNumber, removeAngle } from "./changes";
+import { addLamp, addProduct, copyProduct, isAt, keepAngle, nextNumber, removeAngle, removeProduct, returnProduct } from "./changes";
 
 const empty = staged([], "studio");
 
@@ -27,6 +27,18 @@ it("copies a product without sharing its id", () => {
   expect(twice?.set.products[1].body).toBe("#FF0000");
   expect(twice?.id).not.toBe(one.products[0].id);
   expect(copyProduct(one, "nobody")).toBeNull();
+});
+
+it("brings a product back to its old place, whatever happened since", () => {
+  const set = staged([product("box", { id: "a" }), product("can", { id: "b" }), product("mug", { id: "c" })], "studio");
+  const without = removeProduct(set, "b");
+  expect(returnProduct(without, set.products[1], 1).products.map(({ id }) => id)).toEqual(["a", "b", "c"]);
+  // Everything else was removed in the meantime.
+  expect(returnProduct(empty, set.products[1], 1).products.map(({ id }) => id)).toEqual(["b"]);
+  // It is back already, or there is no room.
+  expect(returnProduct(set, set.products[1], 1).products).toHaveLength(3);
+  const full = { ...set, products: Array.from({ length: limits.products }, (_, index) => product("can", { id: `full-${index}` })) };
+  expect(returnProduct(full, set.products[1], 1).products).toHaveLength(limits.products);
 });
 
 it("adds lamps where there is none, up to the limit", () => {

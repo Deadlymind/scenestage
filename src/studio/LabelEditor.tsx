@@ -5,12 +5,13 @@ import { ImagePlus } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { arrow, drag } from "@/parts/drag";
+import { Range } from "@/parts/range";
 import { files, pictureTypes } from "@/stage/files";
 import { drawLabel, pageFonts } from "@/stage/label";
 import { layoutNames } from "@/stage/names";
 import { clamp, type Label, type Layout, layouts, type Product, ranges } from "@/stage/set";
 import { sheetOf } from "@/stage/sheet";
-import { Choice, Colour, Group, Range } from "./fields";
+import { Choice, Colour, Group } from "./fields";
 
 const icons: Record<Layout, ReactNode> = {
   stack: <path d="M5 5h14M5 10h9M5 15h12M5 20h4" />,
@@ -116,9 +117,7 @@ function LabelSheet({ product, onLabel }: Pick<Props, "product" | "onLabel">) {
       dir="ltr"
       data-movable={movable || undefined}
       style={{ aspectRatio: sheet.width / sheet.height, maxWidth: `${(sheet.width / sheet.height) * 13}rem` }}
-      role={movable ? "application" : undefined}
-      tabIndex={movable ? 0 : undefined}
-      aria-label={movable ? t("Unrolled label. Move the picture with the arrow keys.") : undefined}
+      {...(movable ? { role: "application", tabIndex: 0, "aria-label": t("Unrolled label. Move the picture with the arrow keys.") } : { role: "img", "aria-label": t("Unrolled label") })}
       onPointerDown={
         movable
           ? (event) => {
@@ -138,7 +137,7 @@ function LabelSheet({ product, onLabel }: Pick<Props, "product" | "onLabel">) {
           : undefined
       }
     >
-      <canvas ref={canvas} aria-hidden="true" />
+      <canvas ref={canvas} />
       {sheet.width > width * 1.02 ? <i style={{ left: `${(x / sheet.width) * 100}%`, width: `${(width / sheet.width) * 100}%` }} /> : null}
     </div>
   );

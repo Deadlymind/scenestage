@@ -5,12 +5,13 @@ import { useRef } from "react";
 import { plural, t } from "@/i18n";
 import { KindIcon } from "@/parts/KindIcon";
 import { placeBy } from "@/parts/place";
+import { Range } from "@/parts/range";
 import { files } from "@/stage/files";
 import { finishNames, kindNames, partNames } from "@/stage/names";
 import { dims, finishes, type Kind, limits, type Product, ranges, samples, shapes, type StageSet } from "@/stage/set";
 import { sheetOf } from "@/stage/sheet";
 import { useLocale } from "@/use-locale";
-import { Choice, Colour, Group, Range, Switch } from "./fields";
+import { Choice, Colour, Group, Switch } from "./fields";
 import { LabelEditor } from "./LabelEditor";
 import { nameOf } from "./names";
 

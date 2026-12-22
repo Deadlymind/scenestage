@@ -4,13 +4,14 @@ import { FileArchive, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { plural, t } from "@/i18n";
 import { fileName, save } from "@/kit";
+import { NumberField } from "@/parts/range";
 import { useJob } from "@/parts/use-job";
 import { views } from "@/stage/framing";
 import { longRange, type Order, type PictureKind, pictureKinds, pictureNames, type Shooting } from "@/stage/orders";
 import { type Camera, type Format, formats, newId, type StageSet } from "@/stage/set";
 import { useLocale } from "@/use-locale";
 import { Dialog, Progress } from "./Dialog";
-import { NumberField, Switch } from "./fields";
+import { Switch } from "./fields";
 import { readOrders, writeOrders } from "./orders";
 import { titleOf } from "./title";
 

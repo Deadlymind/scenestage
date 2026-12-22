@@ -10,6 +10,7 @@ import { distanceOf, onTurntable, planOf, sideInWords } from "@/stage/plan";
 import { around, clamp, type Lamp, type Product, ranges, type StageSet } from "@/stage/set";
 import { useLocale } from "@/use-locale";
 import { nameOf } from "./names";
+import "./plan.css";
 import type { Tab } from "./state";
 
 /** Size of the drawing in radii of the plan. */
@@ -86,6 +87,7 @@ export function Plan({ set, tab, lamp: chosen, product: picked, onTab, onLamp, o
   const corner = (angle: number, reach: number) => `${(side.x + Math.cos((angle * Math.PI) / 180) * reach).toFixed(3)} ${(side.y - Math.sin((angle * Math.PI) / 180) * reach).toFixed(3)}`;
   return (
     <div className="plan" dir="ltr">
+      {/* biome-ignore lint/a11y/useSemanticElements: a drawing cannot be a fieldset */}
       <svg ref={drawing} viewBox={`${left} ${top} ${wide} ${tall}`} role="group" aria-label={t("Plan of the set, seen from above")}>
         {/* biome-ignore lint/a11y/useSemanticElements: a button element cannot stand in a drawing */}
         <g
@@ -167,7 +169,9 @@ export function Plan({ set, tab, lamp: chosen, product: picked, onTab, onLamp, o
               <path d={`M${-half} 0H${half}L${half * 0.45} .08H${-half * 0.45}Z`} />
               <rect x={-half} y={-0.026} width={half * 2} height={0.03} fill={lamp.colour} />
             </g>
-            <text transform={`translate(${(Math.sin((lamp.angle * Math.PI) / 180) * 0.15).toFixed(3)} ${(Math.cos((lamp.angle * Math.PI) / 180) * 0.15 + 0.035).toFixed(3)})`}>{index + 1}</text>
+            <text x={x < 0 ? -0.23 : 0.23} y={0.04}>
+              {index + 1}
+            </text>
           </g>
         ))}
         {lit ? (

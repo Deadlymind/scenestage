@@ -1,4 +1,5 @@
 import { ClearWork } from "@/parts/ClearWork";
+import { Pinned } from "@/parts/Pinned";
 import { about, source } from "../about";
 import "../text.css";
 
@@ -9,6 +10,7 @@ export default function Page() {
     <article className="text-page">
       <header>
         <h1>What happens on this set stays on this set</h1>
+        <Pinned still="studio-midnight-dark" width={1120} height={752} alt="A box, a bottle and a can in a dark room" />
       </header>
       <div className="clauses">
         <section>

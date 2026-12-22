@@ -2,7 +2,7 @@
 .hero {
   position: relative;
   display: grid;
-  grid-template: "words frame desk" minmax(0, 1fr) / minmax(18rem, 30rem) minmax(0, 1fr) auto;
+  grid-template: "words frame desk" minmax(0, 1fr) / min(30rem, 37vw) minmax(0, 1fr) auto;
   column-gap: clamp(1rem, 2.2vw, 2.5rem);
   height: clamp(38rem, calc(100svh - 3.75rem), 62rem);
   padding-inline: var(--edge);
@@ -34,6 +34,8 @@
   pointer-events: auto;
 }
 .hero-more {
+  position: relative;
+  z-index: 1;
   display: grid;
   justify-items: start;
   gap: 1.5rem;
@@ -45,7 +47,7 @@
   padding-inline: 1.5rem;
   font-size: 1.125rem;
 }
-/* The photo is the largest square in here. */
+/* The photo is the largest square in here. Its edges are not drawn, so it may reach out a little. */
 .hero-frame {
   grid-area: frame;
   position: relative;
@@ -53,7 +55,7 @@
   pointer-events: none;
 }
 .still-hero {
-  --side: min(100cqw, 94cqh);
+  --side: min(112cqw, 94cqh);
   position: absolute;
   inset-block-start: 50%;
   left: 50%;
@@ -89,6 +91,34 @@
   align-items: center;
   gap: 1.5rem;
   padding-block-end: clamp(1.75rem, 5vh, 3.5rem);
+}
+/* The name of the light hangs at the end of its rail, where no lamp gets in the way. */
+@media (min-width: 900px) {
+  .hero-gels .gel {
+    position: static;
+  }
+  .hero-gels .gel > :is(input, .gel-strip) {
+    position: relative;
+    grid-area: 1 / 1;
+  }
+  .hero-gels .gel input {
+    z-index: 1;
+  }
+  .hanging.hero-gels .gel-name {
+    inset-block-start: calc(100% + 0.6rem);
+    inset-inline: -4rem;
+    padding: 0;
+    translate: none;
+    background: none;
+    color: var(--mark);
+    text-align: center;
+  }
+  .hero-gels .gel:has(:checked) .gel-name {
+    opacity: 1;
+  }
+  .hero-gels:has(.gel:hover) .gel:not(:hover) .gel-name {
+    opacity: 0;
+  }
 }
 /* Handles over the lamps and the products. */
 .grip-lamp,
@@ -465,11 +495,11 @@ html:not([lang="en"]) .hero h1 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (max-width: 860px) {
+/* The set comes first here too, with the lamps hanging from the top. */
+@media (max-width: 899.98px) {
   .hero {
-    grid-template: "title" auto "frame" auto "desk" auto "more" auto / minmax(0, 1fr);
+    grid-template: "frame" auto "title" auto "desk" auto "more" auto / minmax(0, 1fr);
     height: auto;
-    padding-block-start: 1.75rem;
   }
   .hero-words {
     display: contents;
@@ -485,22 +515,19 @@ html:not([lang="en"]) .hero h1 {
     position: relative;
     inset: auto;
     margin-inline: calc(var(--edge) * -1);
-    margin-block-start: -2rem;
   }
   .hero-picture,
   [dir="rtl"] .hero-picture {
-    --fade: linear-gradient(to bottom, transparent, #000000 16%);
-    mask-image: var(--fade), linear-gradient(to bottom, #000000 82%, transparent);
+    mask-image: linear-gradient(to bottom, #000000 64%, transparent);
   }
   .hero-frame {
-    height: min(86vw, 34rem);
-    margin-inline: 13vw;
+    height: clamp(18rem, 92vw, 54svh);
   }
   .still-hero {
-    mask-image: linear-gradient(to right, transparent, #000000 20%, #000000 80%, transparent), linear-gradient(to bottom, transparent, #000000 16%, #000000 82%, transparent);
+    mask-image: linear-gradient(to bottom, #000000 70%, transparent 92%);
   }
   .hero-hint {
-    padding-block-end: 0;
+    padding-block-end: 0.5rem;
   }
   .hero-desk {
     flex-direction: row;
@@ -513,7 +540,7 @@ html:not([lang="en"]) .hero h1 {
   .hero-more {
     grid-area: more;
     max-width: none;
-    margin-block: 0.75rem 1rem;
+    margin-block: 0 1rem;
   }
   .hero-more .btn {
     width: 100%;

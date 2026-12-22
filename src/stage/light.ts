@@ -179,7 +179,9 @@ export function headAt(lamp: Pick<Lamp, "angle" | "height">, bounds: Bounds): Ve
   const angle = (lamp.angle * Math.PI) / 180;
   const reach = bounds.radius + 1.05;
   const z = Math.cos(angle) * reach;
-  const above = bounds.height * (0.36 + 0.86 * Math.sin((lamp.height * Math.PI) / 180) ** 2);
+  // The rail is a little narrower than it is deep, so that no lamp hangs at the edge of the picture.
+  const x = Math.sin(angle) * reach * 0.8;
+  const above = bounds.height * Math.min(1, 0.36 + 0.86 * Math.sin((lamp.height * Math.PI) / 180) ** 2);
   // What hangs closer to the camera appears higher up.
-  return [Math.sin(angle) * reach, bounds.height / 2 + above * (1 - 0.13 * Math.max(0, z)), z];
+  return [x, bounds.height / 2 + above * (1 - 0.13 * Math.max(0, z)), z];
 }

@@ -1,10 +1,11 @@
 "use client";
 // Where the camera stands, what it sees and how it takes the picture.
 import { Maximize, RotateCcw } from "lucide-react";
+import { Range } from "@/parts/range";
 import { views } from "@/stage/framing";
 import { type Camera, type Format, formats, plainCamera, ranges, type StageSet, stops } from "@/stage/set";
 import { useLocale } from "@/use-locale";
-import { Choice, Group, Range } from "./fields";
+import { Choice, Group } from "./fields";
 
 /** The frame itself, in its true proportions. */
 const frame = (format: Format) => {

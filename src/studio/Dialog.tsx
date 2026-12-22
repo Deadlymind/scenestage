@@ -2,6 +2,7 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { t } from "@/i18n";
+import "./dialogs.css";
 
 /** A sheet in the middle of the screen, or at the bottom of a phone. Escape and a click beside it close it. */
 export function Dialog({ title, onClose, children, className = "" }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {

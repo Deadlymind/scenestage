@@ -2,10 +2,11 @@
 // The lamps, one at a time, and the light of the room.
 import { Plus, Trash2 } from "lucide-react";
 import { t } from "@/i18n";
+import { Range } from "@/parts/range";
 import { gels, lampNames } from "@/stage/names";
 import { type Lamp, type LampShape, lampShapes, limits, ranges, type StageSet } from "@/stage/set";
 import { useLocale } from "@/use-locale";
-import { Choice, Colour, Group, Range, Switch } from "./fields";
+import { Choice, Colour, Group, Switch } from "./fields";
 
 const icons: Record<LampShape, string> = {
   softbox: "M4 7h16v10H4z",

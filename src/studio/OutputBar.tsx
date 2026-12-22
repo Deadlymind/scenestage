@@ -4,12 +4,13 @@ import { Copy, FileCode, Film, ListChecks } from "lucide-react";
 import { useState } from "react";
 import { t } from "@/i18n";
 import { SendMenu } from "@/kit";
+import { NumberField } from "@/parts/range";
 import { pixels } from "@/stage/framing";
 import { longRange, longSides, type PictureKind, pictureKinds, pictureNames } from "@/stage/orders";
 import type { StageSet } from "@/stage/set";
 import { useLocale } from "@/use-locale";
-import { NumberField } from "./fields";
 import { setOutput, useOutput } from "./output";
+import "./output.css";
 
 type Props = {
   set: StageSet;
@@ -62,7 +63,9 @@ export function OutputBar({ set, largest, busy, onFilm, onPage, onList, onCopy, 
         </label>
         {preset ? null : <NumberField label="Longest side" unit="px" min={longRange[0]} max={longRange[1]} value={long} onChange={(next) => setOutput({ long: next })} />}
         <p className="output-size" data-user-content="">
-          {width} × {height} px
+          <bdi dir="ltr">
+            {width} × {height} px
+          </bdi>
         </p>
         {largest !== null && long > largest ? <p className="output-note">{t("This device can take pictures of up to {count} px.", { count: largest })}</p> : null}
         {kind === "jpeg" && set.backdrop.kind === "none" ? <p className="output-note">JPEG replaces transparency with white.</p> : null}

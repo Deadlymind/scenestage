@@ -29,29 +29,50 @@ const parts: Record<string, Part> = {
   turntable: { at: "/", stage: () => ".turntable-plate .stage", width: 960 },
   look: { at: "/", stage: (look) => `.film-frame[data-look="${look}"] .stage`, width: 440, style: ".film { grid-template-columns: 480px; }" },
 };
-type Still = { part: string; look: LookId; theme: Theme };
-const file = ({ part, look, theme }: Still) => `${part}-${look}${theme === "dark" ? "-dark" : ""}.webp`;
+/** The guide has sets of its own, which do not follow the look of the site. */
+const guide: Record<string, string> = {
+  ...Object.fromEntries(["table", "label", "lamps", "angle"].map((step) => [`step-${step}`, `.step[data-step="${step}"] .stage`])),
+  ...Object.fromEntries(["soft", "low", "edge"].map((lesson) => [`lesson-${lesson}`, `.lesson[data-lesson="${lesson}"] .stage`])),
+};
+type Still = { name: string; look: LookId; theme: Theme; part: Part };
+const file = ({ name, theme }: Still) => `${name}${theme === "dark" ? "-dark" : ""}.webp`;
 
 /** Stills that were taken with the light as it is now. */
-const fresh = new Set<string>([]);
-const wanted = [...lookIds].flatMap((look) => (["light", "dark"] as const).flatMap((theme) => Object.keys(parts).map((part): Still => ({ part, look, theme })))).filter((still) => !fresh.has(file(still)) || !existsSync(`public/stage/${file(still)}`));
+const fresh = new Set(
+  `look-arctic look-arctic-dark look-daylight look-daylight-dark look-midnight look-midnight-dark look-mint look-mint-dark look-plum look-plum-dark look-studio look-studio-dark shapes-arctic shapes-arctic-dark shapes-daylight shapes-daylight-dark shapes-midnight shapes-midnight-dark shapes-mint shapes-mint-dark shapes-plum shapes-plum-dark studio-arctic studio-arctic-dark studio-daylight studio-daylight-dark studio-midnight studio-midnight-dark studio-mint studio-mint-dark studio-plum studio-plum-dark turntable-arctic turntable-arctic-dark turntable-daylight turntable-daylight-dark turntable-midnight turntable-mint turntable-mint-dark turntable-plum turntable-plum-dark`
+    .split(" ")
+    .map((name) => `${name}.webp`),
+);
+const all = (["light", "dark"] as const).flatMap((theme): Still[] => [
+  ...lookIds.flatMap((look) => Object.entries(parts).map(([part, how]) => ({ name: `${part}-${look}`, look, theme, part: how }))),
+  ...Object.entries(guide).map(([name, stage]) => ({ name, look: "arctic" as const, theme, part: { at: "/guide/", stage: () => stage, width: name.startsWith("step") ? 480 : 1000, style: ".step { width: 480px; } .lesson-picture { position: relative; width: 1000px; }" } })),
+]);
+const wanted = all.filter((still) => !fresh.has(file(still)) || !existsSync(`public/stage/${file(still)}`));
 // What a new visitor sees comes first.
-wanted.sort((a, b) => Number(b.look === "arctic" || b.part === "look") - Number(a.look === "arctic" || a.part === "look"));
+const first = ({ name, look }: Still) => Number(look === "arctic" || name.startsWith("look"));
+wanted.sort((a, b) => first(b) - first(a));
 
 for (const still of wanted) {
-  const { part, look, theme } = still;
+  const { look, theme } = still;
   test(`takes the still ${file(still)}`, async ({ page }) => {
     test.skip(existsSync("out/index.html") && Date.now() - statSync("out/index.html").mtimeMs > 10 * 60_000, "no time left in this run");
     test.setTimeout(420_000);
-    const { at, stage, width, crop, style } = parts[part];
+    const { at, stage, width, crop, style } = still.part;
     await page.setViewportSize({ width: 1700, height: 1300 });
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await withGraphics(page);
     await page.addInitScript((id) => localStorage.setItem("scenestage-look", id), look);
     await page.goto(at);
     const picture = page.locator(stage(look)).first();
-    // Nothing else on the page may take any time.
-    await page.addStyleTag({ content: `main > section:not(:has(${stage(look)})), .film-frame:not([data-look="${look}"]) { display: none !important; } ${style ?? ""}` });
+    if (style) await page.addStyleTag({ content: style });
+    // No other set on the page may take any time.
+    await picture.evaluate((element) => {
+      const holders = "section, article, li, .film-frame";
+      for (let one: Element | null = element; one && one.id !== "content"; one = one.parentElement) {
+        if (!one.matches(holders)) continue;
+        for (const other of one.parentElement?.children ?? []) if (other !== one && other instanceof HTMLElement && other.matches(holders)) other.style.display = "none";
+      }
+    });
     await picture.scrollIntoViewIfNeeded();
     await expect(picture).toHaveAttribute("data-state", "fine", { timeout: 400_000 });
     const data = await picture.locator("canvas").evaluate(

@@ -9,7 +9,7 @@ import { endings, type FilmOrder, filmPixels, type Order, type PictureKind, type
 import { lightingPlan } from "./plan";
 import { seenFrom, type StageSet } from "./set";
 import type { Studio } from "./studio";
-import { viewer } from "./viewer";
+import { type ViewerLook, viewer } from "./viewer";
 import type { Encoded } from "./webm";
 import type { Packed } from "./zip";
 
@@ -71,11 +71,11 @@ function dataUrl(blob: Blob): Promise<string> {
 }
 
 /** The page around a turning product has the colour of its backdrop. */
-function pageLook(set: StageSet): { paper: string; ink: string } {
+function pageLook(set: StageSet): ViewerLook {
   const { backdrop } = set;
   const paper = backdrop.kind === "paper" ? backdrop.paper : backdrop.kind === "fade" ? hex(mix(linear(backdrop.top), linear(backdrop.bottom), 0.5)) : looks[set.look].page[set.room].paper;
   const [r, g, b] = linear(paper);
-  return { paper, ink: 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#10181C" : "#F2F5F6" };
+  return { paper, ink: 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#10181C" : "#F2F5F6", soft: backdrop.kind === "paper" };
 }
 
 type Codec = { config: VideoEncoderConfig; name: "V_VP9" | "V_VP8" };

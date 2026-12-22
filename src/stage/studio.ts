@@ -19,7 +19,7 @@ export type Scene = {
 };
 /** Nothing to see yet, a first impression, or the finished picture of the set as it is now. */
 export type LiveState = "waiting" | "quick" | "fine";
-/** How a resting picture is taken: with which share of the pixels in each direction, and how many exposures. */
+/** How a resting picture is taken: with which share of the pixels in each direction, and how many exposures in the end. */
 type Plan = { scale: number; goal: number };
 type LiveOptions = { onState?: (state: LiveState) => void; onError?: (error: unknown) => void; goal?: number };
 
@@ -267,8 +267,9 @@ export class Studio {
       live.report("quick");
       return;
     }
-    // Fine: up to four frames of work at a time, because nothing moves any more. A slow
-    // device takes a smaller picture first, and then one with every pixel of the screen.
+    // Fine: more work at a time, because nothing moves any more. A slow device takes a
+    // smaller picture first, and then one with every pixel of the screen. A fast one
+    // goes on after the picture is good, until its softest shadows are smooth too.
     live.plan ??= this.plan(live, size, Math.max(0.5, Math.sqrt(Math.max(0, this.pace * 5 - cost(0)) / size)));
     const { scale, goal } = live.plan;
     const each = cost(size * scale * scale);
@@ -280,18 +281,19 @@ export class Studio {
     }
     this.expose(Math.max(1, Math.min(goal - this.stage.count, Math.floor((this.pace * 1.4) / each))), goal, each);
     if (this.stage.count >= Math.min(8, goal)) this.stage.develop(live.pen);
+    if (scale === 1 && this.stage.count >= Math.min(live.goal, goal)) live.report("fine");
     if (this.stage.count < goal) return;
     if (scale < 1) {
       live.plan = this.plan(live, size, 1);
       return;
     }
     live.done = true;
-    live.report("fine");
   }
 
   private plan(live: Live, size: number, wanted: number): Plan {
     const scale = wanted < 0.9 ? wanted : 1;
-    return { scale, goal: Math.max(12, Math.min(live.goal, Math.ceil((this.pace / cost(size * scale * scale)) * 170))) };
+    const best = this.swift ? Math.round(live.goal * 2.25) : live.goal;
+    return { scale, goal: Math.max(12, Math.min(best, Math.ceil((this.pace / cost(size * scale * scale)) * 170))) };
   }
 
   private expose(count: number, total: number, each: number): void {

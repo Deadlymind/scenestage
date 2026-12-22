@@ -88,16 +88,52 @@
   font-size: 0.95rem;
 }
 
-.lost {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1.5rem;
-  min-height: 62svh;
+/* A print with white edges, as it comes out of the lab. */
+.pinned {
+  width: min(100%, 25rem);
+  height: auto;
+  margin-block-start: 0.75rem;
+  border: 0.75rem solid #ffffff;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(8 20 26 / 0.3), 0 16px 34px -20px rgb(8 20 26 / 0.65);
+  rotate: -1.6deg;
 }
 
-@media (max-width: 860px) {
+/* There is nothing at this address, or something broke. */
+.lost {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 2.5rem clamp(2rem, 6vw, 6rem);
+  min-height: calc(100svh - 9rem);
+  padding: 2.5rem var(--edge) 4rem;
+}
+.lost > div {
+  display: grid;
+  justify-items: start;
+  gap: 1.75rem;
+}
+.lost p {
+  max-width: 34rem;
+}
+.lost .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.lost .pinned {
+  width: min(100%, 21rem, 46svh);
+  justify-self: center;
+  rotate: 2deg;
+}
+
+@media (max-width: 899.98px) {
+  .text-page .pinned {
+    display: none;
+  }
+  .lost {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .text-page {
     grid-template-columns: minmax(0, 1fr);
   }

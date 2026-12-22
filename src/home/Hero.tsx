@@ -21,8 +21,8 @@ import type { Studio } from "@/stage/studio";
 import { useLocale } from "@/use-locale";
 import { trio } from "./sets";
 
-/** The photo is a square inside the picture that fills the whole first screen. */
-const side = 0.94;
+/** The photo is a square in the picture that fills the whole first screen: as large as its frame, see home.css. */
+const side = { width: 1.12, height: 0.94 };
 type Moved = Record<number, Partial<Pick<Lamp, "angle" | "height">>>;
 type Print = { address: string; blob: Blob; width: number; height: number };
 
@@ -62,7 +62,7 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
   const place = useMemo<Place | null>(() => {
     if (!layout) return null;
     const { box, room: all } = layout;
-    const size = Math.min(box.width, box.height * side);
+    const size = Math.min(box.width * side.width, box.height * side.height);
     return { x: (box.left + (box.width - size) / 2) / all.width, y: (box.top + (box.height - size) / 2) / all.height, width: size / all.width, height: size / all.height };
   }, [layout]);
   const scene = useMemo(() => (place && ready ? { set, place, heads: true } : null), [set, place, ready]);
@@ -175,9 +175,9 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
             </button>
             <img src={print.address} alt={t("The picture you have just taken")} width={print.width} height={print.height} />
             <figcaption>
-              <span data-user-content="">
+              <bdi dir="ltr" data-user-content="">
                 {print.width} × {print.height} px, {readableSize(print.blob.size)}
-              </span>
+              </bdi>
               <button type="button" className="btn btn-main" onClick={() => save(print.blob, fileName(`${t("Product")} ${look}`, "png"))}>
                 <Download size={18} aria-hidden="true" />
                 Download PNG
@@ -210,12 +210,17 @@ function Grips({ set, place, room, held, onNear, onHold, onLamp, onTurn }: Grips
     return { x: x * room.width, y: y * room.height, scale: (eye.sx / depth) * (room.width / 2) };
   };
   const rings = set.lamps.map((lamp) => {
-    const [x, y, z] = headAt(lamp, bounds);
-    const reach = Math.hypot(x, z);
+    const at = headAt(lamp, bounds);
+    const y = at[1];
+    // All places at this height that the lamp can be moved to.
+    const rail = (angle: number) => {
+      const [x, , z] = headAt({ ...lamp, angle }, bounds);
+      return spot([x, y, z]);
+    };
     const centre = spot([0, y, 0]);
-    const across = spot([reach, y, 0]).x - centre.x;
-    const deep = Math.max(spot([0, y, reach]).y - centre.y, across * 0.3);
-    return { lamp, reach, y, at: spot([x, y, z]), centre, across, deep };
+    const across = rail(90).x - centre.x;
+    const deep = Math.max(rail(0).y - centre.y, across * 0.3);
+    return { lamp, rail, at: spot(at), centre, across, deep };
   });
   const middle = spot([0, bounds.height / 2, 0]);
   const half = bounds.radius * middle.scale;
@@ -223,8 +228,7 @@ function Grips({ set, place, room, held, onNear, onHold, onLamp, onTurn }: Grips
   const ring = held === null ? null : rings[held];
   const orbit = ring
     ? Array.from({ length: 49 }, (_, step) => {
-        const angle = (step / 24) * Math.PI;
-        const { x, y } = spot([Math.sin(angle) * ring.reach, ring.y, Math.cos(angle) * ring.reach]);
+        const { x, y } = ring.rail(step * 7.5);
         return `${step ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
       }).join(" ")
     : "";

@@ -4,36 +4,36 @@
 :root,
 [data-look="arctic"] {
   --still-hero: url("/stage/hero-arctic.webp");
-  --still-studio: none;
-  --still-shapes: none;
+  --still-studio: url("/stage/studio-arctic.webp");
+  --still-shapes: url("/stage/shapes-arctic.webp");
   --still-turntable: url("/stage/turntable-arctic.webp");
   --still-look: url("/stage/look-arctic.webp");
 }
 [data-look="daylight"] {
   --still-hero: url("/stage/hero-daylight.webp");
-  --still-studio: none;
-  --still-shapes: none;
+  --still-studio: url("/stage/studio-daylight.webp");
+  --still-shapes: url("/stage/shapes-daylight.webp");
   --still-turntable: url("/stage/turntable-daylight.webp");
   --still-look: url("/stage/look-daylight.webp");
 }
 [data-look="plum"] {
   --still-hero: url("/stage/hero-plum.webp");
-  --still-studio: none;
-  --still-shapes: none;
+  --still-studio: url("/stage/studio-plum.webp");
+  --still-shapes: url("/stage/shapes-plum.webp");
   --still-turntable: url("/stage/turntable-plum.webp");
   --still-look: url("/stage/look-plum.webp");
 }
 [data-look="mint"] {
   --still-hero: url("/stage/hero-mint.webp");
-  --still-studio: none;
-  --still-shapes: none;
+  --still-studio: url("/stage/studio-mint.webp");
+  --still-shapes: url("/stage/shapes-mint.webp");
   --still-turntable: url("/stage/turntable-mint.webp");
   --still-look: url("/stage/look-mint.webp");
 }
 [data-look="midnight"] {
   --still-hero: url("/stage/hero-midnight.webp");
-  --still-studio: none;
-  --still-shapes: none;
+  --still-studio: url("/stage/studio-midnight.webp");
+  --still-shapes: url("/stage/shapes-midnight.webp");
   --still-turntable: url("/stage/turntable-midnight.webp");
   --still-look: url("/stage/look-midnight.webp");
 }
@@ -47,42 +47,42 @@
 .dark,
 .dark [data-look="arctic"] {
   --still-hero: url("/stage/hero-arctic-dark.webp");
-  --still-studio: none;
-  --still-shapes: none;
-  --still-turntable: none;
-  --still-look: none;
+  --still-studio: url("/stage/studio-arctic-dark.webp");
+  --still-shapes: url("/stage/shapes-arctic-dark.webp");
+  --still-turntable: url("/stage/turntable-arctic-dark.webp");
+  --still-look: url("/stage/look-arctic-dark.webp");
 }
 .dark[data-look="daylight"],
 .dark [data-look="daylight"] {
   --still-hero: url("/stage/hero-daylight-dark.webp");
-  --still-studio: none;
-  --still-shapes: none;
-  --still-turntable: none;
-  --still-look: none;
+  --still-studio: url("/stage/studio-daylight-dark.webp");
+  --still-shapes: url("/stage/shapes-daylight-dark.webp");
+  --still-turntable: url("/stage/turntable-daylight-dark.webp");
+  --still-look: url("/stage/look-daylight-dark.webp");
 }
 .dark[data-look="plum"],
 .dark [data-look="plum"] {
-  --still-hero: none;
-  --still-studio: none;
-  --still-shapes: none;
-  --still-turntable: none;
-  --still-look: none;
+  --still-hero: url("/stage/hero-plum-dark.webp");
+  --still-studio: url("/stage/studio-plum-dark.webp");
+  --still-shapes: url("/stage/shapes-plum-dark.webp");
+  --still-turntable: url("/stage/turntable-plum-dark.webp");
+  --still-look: url("/stage/look-plum-dark.webp");
 }
 .dark[data-look="mint"],
 .dark [data-look="mint"] {
-  --still-hero: none;
-  --still-studio: none;
-  --still-shapes: none;
-  --still-turntable: none;
-  --still-look: none;
+  --still-hero: url("/stage/hero-mint-dark.webp");
+  --still-studio: url("/stage/studio-mint-dark.webp");
+  --still-shapes: url("/stage/shapes-mint-dark.webp");
+  --still-turntable: url("/stage/turntable-mint-dark.webp");
+  --still-look: url("/stage/look-mint-dark.webp");
 }
 .dark[data-look="midnight"],
 .dark [data-look="midnight"] {
-  --still-hero: none;
-  --still-studio: none;
-  --still-shapes: none;
+  --still-hero: url("/stage/hero-midnight-dark.webp");
+  --still-studio: url("/stage/studio-midnight-dark.webp");
+  --still-shapes: url("/stage/shapes-midnight-dark.webp");
   --still-turntable: none;
-  --still-look: none;
+  --still-look: url("/stage/look-midnight-dark.webp");
 }
 .dark[data-look="studio"],
 .dark [data-look="studio"] {
@@ -90,5 +90,5 @@
   --still-studio: none;
   --still-shapes: none;
   --still-turntable: none;
-  --still-look: none;
+  --still-look: url("/stage/look-studio-dark.webp");
 }

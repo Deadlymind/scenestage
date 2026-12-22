@@ -2,23 +2,20 @@
 // The workspace: the set in the middle, its plan and settings beside it, the
 // shutter always at the same place below.
 import { Maximize, Pause, Play, Redo2, SlidersHorizontal, Undo2 } from "lucide-react";
-import { type CSSProperties, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
-import { copy, fileName, save, toast, useIntake } from "@/kit";
-import { complain } from "@/parts/complain";
+import { copy, fileName, save, toast } from "@/kit";
 import { LookPicker } from "@/parts/LookPicker";
 import { placeBy } from "@/parts/place";
 import { Shutter } from "@/parts/Shutter";
 import type { Mood } from "@/parts/StageView";
 import { useJob } from "@/parts/use-job";
 import { useWide } from "@/parts/use-media";
-import { files, modelTypes, pictureTypes } from "@/stage/files";
-import { firstSize } from "@/stage/label";
+import { modelTypes } from "@/stage/files";
 import { light, looks } from "@/stage/looks";
 import { lampNames } from "@/stage/names";
 import { endings, pictureNames } from "@/stage/orders";
-import { type Angle, type Camera, full, type Kind, type Lamp, limits, type LookId, type Product, product, type RoomLight, seenFrom, type StageSet } from "@/stage/set";
-import { sheetOf } from "@/stage/sheet";
+import { type Angle, type Camera, type Kind, type Lamp, type LookId, type Product, product, type RoomLight, seenFrom, type StageSet } from "@/stage/set";
 import type { Studio as Engine } from "@/stage/studio";
 import { useLocale } from "@/use-locale";
 import { Angles } from "./Angles";
@@ -34,9 +31,12 @@ import { PageDialog } from "./PageDialog";
 import { PaperPanel } from "./PaperPanel";
 import { Plan } from "./Plan";
 import { ProductPanel } from "./ProductPanel";
-import { type Dialogs, type Tab, tabNames, tabs } from "./state";
+import type { Dialogs, Tab } from "./state";
+import { Tabs } from "./Tabs";
 import { titleOf } from "./title";
+import { useFiles } from "./use-files";
 import { useSet } from "./use-set";
+import { useSpin } from "./use-spin";
 import { useStudioCommands } from "./use-studio-commands";
 import { Viewfinder } from "./Viewfinder";
 import "./studio.css";
@@ -74,40 +74,14 @@ export function Studio() {
   const pickedId = set.products.some(({ id }) => id === picked) ? picked : null;
   const chosenId = set.lamps.some(({ id }) => id === chosen) ? chosen : null;
 
-  // Turning by itself is a movement of its own. When it stops, it becomes one step.
-  const [spin, setSpin] = useState<number | null>(null);
-  const spinning = spin !== null;
+  const { shown, spinning, toggle: toggleSpin, rest, drop } = useSpin(set, change);
+  const begun = useRef(fresh);
   useEffect(() => {
-    if (!spinning) return;
-    let frame = 0;
-    let last = performance.now();
-    const step = (time: number) => {
-      const by = Math.min(60, Math.max(0, time - last)) * 0.045;
-      last = time;
-      setSpin((before) => (before === null ? null : full(before + by)));
-      frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [spinning]);
-  const now = useRef({ set, spin, fresh });
+    begun.current = fresh;
+  }, [fresh]);
   useEffect(() => {
-    now.current = { set, spin, fresh };
-  });
-  useEffect(() => {
-    if (open) setSampled(now.current.fresh);
+    if (open) setSampled(begun.current);
   }, [open]);
-  const shown = useMemo<StageSet>(() => (spin === null ? set : changeCamera(set, { turn: full(set.camera.turn + spin) })), [set, spin]);
-  /** Ends the turning where it is, and gives back the set as it is seen now. */
-  const rest = useCallback((): StageSet => {
-    const { set: before, spin: by } = now.current;
-    if (by === null) return before;
-    const next = changeCamera(before, { turn: full(before.camera.turn + by) });
-    change(next);
-    setSpin(null);
-    now.current = { ...now.current, set: next, spin: null };
-    return next;
-  }, [change]);
 
   const onCamera = useCallback(
     (next: Partial<Camera>, label?: string) => {
@@ -166,69 +140,9 @@ export function Studio() {
     setTab("light");
   };
 
-  const openModel = async (file: File, instead?: string) => {
-    try {
-      if (!instead && !now.current.fresh && set.products.length >= limits.products) {
-        toast.error(t("There is room for {count} products. Remove one first.", { count: limits.products }));
-        return;
-      }
-      const id = await files.add(file);
-      const model = files.model(id);
-      if (!model) return;
-      const name = file.name.replace(/\.glb$/i, "");
-      if (instead) {
-        onProduct(instead, { file: id, name, shape: model.shape });
-        return;
-      }
-      const added = product("model", { file: id, name, shape: model.shape });
-      // Nobody needs the sample any more once their own model is here.
-      const alone = now.current.fresh;
-      change((before) => addProduct(alone ? { ...before, products: [] } : before, added));
-      pick(added.id);
-      if (files.refused) toast.error(t("This browser keeps no files."), { description: t("Your model is there until you close the tab.") });
-    } catch (error) {
-      complain("This model could not be opened.", error, "Could not read this model. Check that it is an uncompressed GLB with embedded textures.");
-    }
-  };
-  const openPicture = async (file: File, target: { label?: string; backdrop?: boolean } = {}) => {
-    try {
-      const id = await files.add(file);
-      const picture = files.picture(id);
-      if (!picture) return;
-      const takes = (one: Product | undefined) => (one && sheetOf(one.kind, one.dims) ? one : undefined);
-      const one = target.backdrop || (!target.label && tab === "paper") ? undefined : takes(set.products.find((each) => each.id === (target.label ?? pickedId))) ?? set.products.find((each) => takes(each));
-      if (!one) {
-        change((before) => changeBackdrop(before, { kind: "picture", picture: id, size: 100, x: 0, y: 0 }));
-        setTab("paper");
-        return;
-      }
-      const sheet = sheetOf(one.kind, one.dims);
-      change((before) => changeLabel(before, one.id, { art: "picture", picture: id, size: sheet ? firstSize(sheet, picture) : 100, x: 0, y: 0, turn: 0 }));
-      pick(one.id);
-    } catch (error) {
-      complain("This picture could not be opened.", error, "Save it as PNG or JPEG and try again.");
-    }
-  };
-  // A file from another app can be here before the last set is back on the table. Then it waits.
-  const [waiting, setWaiting] = useState<File | null>(null);
-  const intake = useIntake({
-    accept: `${modelTypes},${pictureTypes}`,
-    dropText: t("Drop a 3D model to put it on the table, or a picture for the label"),
-    onFiles: ([file]) => setWaiting(file),
-  });
-  useEffect(() => {
-    if (!open || !waiting) return;
-    setWaiting(null);
-    void (/\.glb$/i.test(waiting.name) ? openModel(waiting) : openPicture(waiting));
-  });
+  const { intake, modelField, askModel, takeModel, labelWith, backdropWith } = useFiles({ set, change, open, fresh, picked: pickedId, onPaper: tab === "paper", pick, showPaper: () => setTab("paper") });
   const outputButton = useRef<HTMLButtonElement>(null);
   const outputSheet = useRef<HTMLDivElement>(null);
-  const modelField = useRef<HTMLInputElement>(null);
-  const instead = useRef<string | undefined>(undefined);
-  const askModel = (id?: string) => {
-    instead.current = id;
-    modelField.current?.click();
-  };
 
   /** Takes the picture as it is seen now. */
   const develop = async (scene: StageSet, kind: typeof output.kind, watch: { signal?: AbortSignal; onProgress?: (share: number) => void } = {}) => {
@@ -256,11 +170,10 @@ export function Studio() {
     change(keepAngle(scene, t("Angle {number}", { number: nextNumber(scene.angles) })));
   };
   const go = (angle: Angle) => {
-    setSpin(null);
+    drop();
     change((before) => seenFrom(before, angle.camera));
   };
   const fit = () => onCamera({ zoom: 100, x: 0, y: 0 });
-  const toggleSpin = () => (spinning ? rest() : setSpin(0));
 
   useStudioCommands({ set, tab, open: open && !dialog, picked: pickedId, chosen: chosenId, spinning, busy: shot.share !== null, canUndo, canRedo, undo, redo, take, cancel: shot.cancel, copyPicture, ask: intake.pick, add, remove, removeLight, duplicate, addLight, deselect: () => setPicked(null), relight, onCamera, fit, toggleSpin, keep, setDialog, setTab });
 
@@ -304,7 +217,7 @@ export function Studio() {
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) void openModel(file, instead.current);
+          if (file) takeModel(file);
         }}
       />
       <section className="studio-set" aria-label={t("Set")} data-look={set.look} style={{ "--paper": colours.paper, "--ink": colours.ink, "--gel": colours.gel, "--on": colours.on } as CSSProperties}>
@@ -354,31 +267,7 @@ export function Studio() {
 
       <aside className="studio-panel" aria-label={t("Settings")}>
         {wide ? plan : null}
-        <div className="tabs" role="tablist" aria-label={t("Settings")}>
-          {tabs.map((each) => (
-            <button
-              key={each}
-              id={`tab-${each}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === each}
-              aria-controls="panel"
-              tabIndex={tab === each ? 0 : -1}
-              onClick={() => setTab(each)}
-              onKeyDown={(event) => {
-                const by = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-                if (!by) return;
-                event.preventDefault();
-                const forward = document.documentElement.dir === "rtl" ? -by : by;
-                const next = tabs[(tabs.indexOf(each) + forward + tabs.length) % tabs.length];
-                setTab(next);
-                document.getElementById(`tab-${next}`)?.focus();
-              }}
-            >
-              {tabNames[each]}
-            </button>
-          ))}
-        </div>
+        <Tabs tab={tab} label={t("Settings")} onTab={setTab} />
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a panel that scrolls has to be reachable with the keyboard */}
         <div id="panel" className="panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
           {tab === "products" ? (
@@ -393,13 +282,13 @@ export function Studio() {
               onRemove={remove}
               onChange={onProduct}
               onLabel={(id, next, label) => change((before) => changeLabel(before, id, next), label)}
-              onPicture={(id, file) => void openPicture(file, { label: id })}
+              onPicture={labelWith}
             />
           ) : null}
           {tab === "light" && !wide ? (
             <>
-              <LookPicker name="set-look" value={set.look} onChange={(look) => relight(look, set.room)} />
               {plan}
+              <LookPicker name="set-look" value={set.look} onChange={(look) => relight(look, set.room)} />
             </>
           ) : null}
           {tab === "light" ? <LightPanel set={set} chosen={chosenId} onChoose={setChosen} onAdd={addLight} onRemove={removeLight} onChange={onLamp} onRoom={(next, label) => change((before) => ({ ...before, ...next }), label)} /> : null}
@@ -410,7 +299,7 @@ export function Studio() {
               onDark={(dark) => relight(set.look, dark ? "dark" : "bright")}
               onChange={(next, label) => change((before) => changeBackdrop(before, next), label && `backdrop-${label}`)}
               onFloor={(next) => change((before) => changeFloor(before, next))}
-              onPicture={(file) => void openPicture(file, { backdrop: true })}
+              onPicture={backdropWith}
             />
           ) : null}
           {tab === "camera" ? (
@@ -420,8 +309,8 @@ export function Studio() {
             </>
           ) : null}
         </div>
-        <p className="saved" role="status">
-          {refused ? "This browser keeps no drafts. Save your pictures before you leave." : savedAt ? "Kept in this browser" : ""}
+        <p className="saved" role="status" data-refused={refused || undefined}>
+          {refused ? "This browser keeps no drafts. Save your pictures before you leave." : savedAt ? "Kept in this browser" : fresh ? "This is a sample. Your changes are kept in this browser." : ""}
         </p>
       </aside>
 

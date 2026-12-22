@@ -230,7 +230,7 @@ test("makes a 360° page that turns on its own", async ({ page, context }) => {
   const slider = viewer.getByRole("slider");
   await expect(slider).toHaveAttribute("max", "11");
   const source = await viewer.locator("img").getAttribute("src");
-  await viewer.locator("img").press("ArrowRight");
+  await viewer.locator("#turn").press("ArrowRight");
   await expect(slider).toHaveValue("1");
   expect(await viewer.locator("img").getAttribute("src")).not.toBe(source);
   expect(await viewer.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(840);
@@ -405,7 +405,7 @@ test.describe("without 3D", () => {
     await enter(page);
     const input = page.locator('input[type="file"]').first();
     await input.setInputFiles({ name: "broken.glb", mimeType: "model/gltf-binary", buffer: Buffer.from("this is not a model") });
-    await expect(page.getByRole("alert")).toContainText("This model could not be opened.");
+    await expect(page.locator(".k-toast[data-tone=bad]")).toContainText("This model could not be opened.");
     await shoot(page, "studio-error");
     await input.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("this is not a picture") });
     await expect(page.getByRole("alert").last()).toContainText("This picture could not be opened.");

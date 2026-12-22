@@ -1,0 +1,71 @@
+<style>
+  .card {
+    --middle: 838px;
+    --fade: to right;
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    align-content: space-between;
+    width: 1200px;
+    height: 630px;
+    padding: 58px 64px 54px;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-display), system-ui, sans-serif;
+  }
+  [dir="rtl"] .card {
+    --middle: 362px;
+    --fade: to left;
+  }
+  /* The set of the home page. Its paper is the paper of the card. */
+  .card::before {
+    content: "";
+    position: absolute;
+    left: var(--middle);
+    top: 330px;
+    width: 1482px;
+    height: 1140px;
+    translate: -50% -50%;
+    background: var(--still-hero) center / 100% 100% no-repeat;
+    mask-image: linear-gradient(var(--fade), transparent 27%, #000000 40%);
+  }
+  .card-text {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 520px;
+    height: 400px;
+    font-size: 82px;
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  html:not([lang="en"]) .card-text {
+    font-size: 68px;
+    line-height: 1.16;
+  }
+  html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) .card-text {
+    line-height: 1.36;
+    letter-spacing: 0;
+  }
+  .card-name {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .card-name img {
+    width: 60px;
+    height: 60px;
+    border-radius: 13px;
+  }
+</style>
+<div class="card">
+  <div class="card-text" data-fit><span>{{text}}</span></div>
+  <div class="card-name"><img src="/icon.svg" alt="" />{{name}}</div>
+</div>

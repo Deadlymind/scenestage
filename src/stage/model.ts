@@ -1,5 +1,5 @@
 // Opens GLB files. Loaded only when somebody has one.
-import { Box3, InstancedMesh, Light, LoadingManager, Mesh, type Object3D, Vector3 } from "three";
+import { Box3, InstancedMesh, Light, LoadingManager, type Material, Mesh, MeshStandardMaterial, type Object3D, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { StageError } from "./errors";
@@ -14,6 +14,13 @@ export type Model = {
   shape: readonly [number, number, number];
   dispose: () => void;
 };
+
+/** A model without any material counts as rough metal, which hardly anybody wants. It gets the look of clay. */
+function clay(material: Material | Material[]): void {
+  if (!(material instanceof MeshStandardMaterial)) return;
+  const { name, color, metalness, roughness, map, metalnessMap } = material;
+  if (!name && !map && !metalnessMap && metalness === 1 && roughness === 1 && color.getHex() === 0xffffff) Object.assign(material, { metalness: 0, roughness: 0.62 });
+}
 
 export async function openModel(blob: Blob): Promise<Model> {
   const bytes = await blob.arrayBuffer();
@@ -45,6 +52,7 @@ export async function openModel(blob: Blob): Promise<Model> {
     if (!(item instanceof Mesh)) return;
     item.castShadow = true;
     item.receiveShadow = true;
+    clay(item.material);
     const corners = item.geometry.index?.count ?? item.geometry.getAttribute("position").count;
     triangles += (item instanceof InstancedMesh ? item.count : 1) * Math.ceil(corners / 3);
   });
