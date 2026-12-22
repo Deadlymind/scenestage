@@ -30,7 +30,7 @@ function strip(points: readonly (readonly [y: number, z: number, ny: number, nz:
 export function sheetOfPaper(radius = 5): { group: Group; floor: Mesh; lay: (start: number, material: Material, upright: boolean) => void } {
   const group = new Group();
   const blank = new MeshBasicMaterial();
-  const floor = new Mesh(
+  const floor = new Mesh<BufferGeometry, Material>(
     strip([
       [0, front, 1, 0],
       [0, 0, 1, 0],
@@ -42,7 +42,7 @@ export function sheetOfPaper(radius = 5): { group: Group; floor: Mesh; lay: (sta
     const angle = ((step / steps) * Math.PI) / 2;
     return [radius - radius * Math.cos(angle), -radius * Math.sin(angle), Math.cos(angle), Math.sin(angle)] as const;
   });
-  const back = new Mesh(strip([...bend, [high, -radius, 0, 1]]), blank);
+  const back = new Mesh<BufferGeometry, Material>(strip([...bend, [high, -radius, 0, 1]]), blank);
   for (const part of [floor, back]) {
     part.receiveShadow = true;
     // Drawn last, because the products hide much of it.
