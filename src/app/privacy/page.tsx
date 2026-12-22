@@ -19,7 +19,7 @@ export default function Page() {
         </section>
         <section>
           <h2>Browser storage</h2>
-          <p>This browser keeps your last set and the files it uses, so that you can close the tab and carry on later. It also remembers the look of the site, your language and your theme, and a copy of the site itself, so that it opens without a connection. Other websites cannot read any of this.</p>
+          <p>This browser keeps your last set and the files you opened for it, so that you can close the tab and carry on later. It also remembers the look of the site, your language and your theme, and a copy of the site itself, so that it opens without a connection. Other websites cannot read any of this.</p>
           <ClearWork />
         </section>
         <section>

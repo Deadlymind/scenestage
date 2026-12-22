@@ -126,6 +126,10 @@
 html:has(.k-sheet[open]) {
   background: color-mix(in srgb, rgb(8 10 16) 52%, var(--paper));
 }
+/* The studio has no scroll bar, so there is no place to keep for one. */
+html:has(.studio):has(.k-sheet[open]) {
+  scrollbar-gutter: auto;
+}
 html {
   background: var(--paper);
   color: var(--ink);
@@ -301,6 +305,26 @@ canvas {
   background-position: center;
   background-size: 100% 100%;
   background-repeat: no-repeat;
+}
+
+/* Why there is no live picture. */
+.why {
+  position: absolute;
+  inset-inline: 0;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+  padding: 0.4rem 0.8rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.95rem;
+}
+.why:empty {
+  display: none;
+}
+.stage > .why {
+  inset-block-start: 50%;
+  translate: 0 -50%;
 }
 
 /* The gel book. */

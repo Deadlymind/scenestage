@@ -4,7 +4,7 @@
 
 A photo studio for products, in the browser. Build a bottle, a box or a mug from its measurements or open a 3D model, put your label on it, light it like a photographer and take the picture.
 
-**[Open SceneStage](https://scenestage.deadlymind.com)** — free, no account, nothing is uploaded. It is one of the [Loadout](https://deadlymind.com/en/loadout) tools.
+**[Open SceneStage](https://scenestage.deadlymind.com)**. It is free, needs no account and uploads nothing. It is one of the [Loadout](https://deadlymind.com/en/loadout) tools.
 
 ## What it does
 
@@ -35,7 +35,7 @@ There is no server that could take a file. Pictures and models are read, lit and
 
 ## Development
 
-Node.js 26 and npm 12.
+Needs Node.js 26.
 
 ```sh
 npm ci

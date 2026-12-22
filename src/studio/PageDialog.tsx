@@ -26,7 +26,7 @@ export function PageDialog({ set, onClose }: { set: StageSet; onClose: () => voi
       onClose();
     }, "The page could not be made.");
   return (
-    <Dialog title="360° page" onClose={onClose} className="dialog-turn">
+    <Dialog title="360° page" onClose={onClose} busy={job.share !== null} className="dialog-turn">
       <TurnPreview set={set} seconds={6} way={1} steps={frames} running={job.share === null} />
       <div className="dialog-form">
         <p>One HTML file that turns by dragging, with the arrow keys or by itself. It needs no connection and no other files.</p>

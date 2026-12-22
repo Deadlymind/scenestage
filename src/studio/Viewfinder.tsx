@@ -30,7 +30,7 @@ type Props = {
   why: string;
   /** Room to keep free around the photo, in pixels. */
   margin: { x: number; y: number };
-  /** Show the finished picture of the sample until the live one is there. */
+  /** There is a finished picture of the sample, which stands in until the live one is there. Any other set is drawn at once. */
   poster: boolean;
   touched: boolean;
   children?: ReactNode;
@@ -146,8 +146,8 @@ export function Viewfinder({ set, ready, heads, picked, onPick, onCamera, onStar
     // biome-ignore lint/a11y/noNoninteractiveTabindex: the picture is turned with the arrow keys
     <div ref={area} className="viewfinder" dir="ltr" data-behind={set.backdrop.kind} role="application" tabIndex={0} aria-label={t("The set. Turn it with the arrow keys, come closer with plus and minus.")} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={press}>
       {frame ? <div className="checks" style={frame} /> : null}
-      {frame && poster ? <div className="poster" style={frame} /> : null}
-      <StageView scene={scene} touched={touched} alert goal={36} onStudio={onStudio} onMood={onMood} className="viewfinder-stage" label={t("Preview of the photo")} />
+      {poster ? <div className="poster" aria-hidden="true" /> : null}
+      <StageView scene={scene} touched={touched} wanted={ready && !poster} alert goal={36} onStudio={onStudio} onMood={onMood} className="viewfinder-stage" label={t("Preview of the photo")} />
       {frame ? (
         <div className="frame" style={frame} aria-hidden="true">
           <i />
@@ -157,7 +157,7 @@ export function Viewfinder({ set, ready, heads, picked, onPick, onCamera, onStar
         </div>
       ) : null}
       {mark ? <div className="mark" style={mark} aria-hidden="true" /> : null}
-      <p className="viewfinder-why" role="status">
+      <p className="why" role="status">
         {why}
       </p>
       {children}

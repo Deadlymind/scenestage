@@ -11,7 +11,6 @@ import { Shutter } from "@/parts/Shutter";
 import type { Mood } from "@/parts/StageView";
 import { useJob } from "@/parts/use-job";
 import { useWide } from "@/parts/use-media";
-import { modelTypes } from "@/stage/files";
 import { light, looks } from "@/stage/looks";
 import { lampNames } from "@/stage/names";
 import { endings, pictureNames } from "@/stage/orders";
@@ -24,7 +23,7 @@ import { addLamp, addProduct, changeBackdrop, changeCamera, changeFloor, changeL
 import { FilmDialog } from "./FilmDialog";
 import { LightPanel } from "./LightPanel";
 import { ListDialog } from "./ListDialog";
-import { nameOf } from "./names";
+import { angleNameOf, nameOf } from "./names";
 import { OutputBar } from "./OutputBar";
 import { useOutput } from "./output";
 import { PageDialog } from "./PageDialog";
@@ -47,7 +46,7 @@ const narrow = { x: 12, y: 12 };
 export function Studio() {
   useLocale();
   const wide = useWide();
-  const { history, open, fresh, missing, savedAt, refused, task } = useSet();
+  const { history, open, fresh, sampled, missing, savedAt, refused, task } = useSet();
   const { value: set, set: change, undo, redo, canUndo, canRedo } = history;
   const output = useOutput();
   const [tab, setTab] = useState<Tab>("products");
@@ -62,8 +61,6 @@ export function Studio() {
   const onMood = useCallback((mood: Mood, trouble: string) => setState({ mood, trouble }), []);
   /** Why there is no live picture yet, or never will be. */
   const why = mood === "warming" ? "The lamps are warming up." : trouble;
-  /** The sample was on the table when the studio opened. There is a finished picture of it. */
-  const [sampled, setSampled] = useState(false);
   const shot = useJob();
   const [flash, setFlash] = useState(0);
   const met = useCallback((engine: Engine) => setLargest(engine.largest), []);
@@ -75,13 +72,6 @@ export function Studio() {
   const chosenId = set.lamps.some(({ id }) => id === chosen) ? chosen : null;
 
   const { shown, spinning, toggle: toggleSpin, rest, drop } = useSpin(set, change);
-  const begun = useRef(fresh);
-  useEffect(() => {
-    begun.current = fresh;
-  }, [fresh]);
-  useEffect(() => {
-    if (open) setSampled(begun.current);
-  }, [open]);
 
   const onCamera = useCallback(
     (next: Partial<Camera>, label?: string) => {
@@ -124,7 +114,7 @@ export function Studio() {
   const forget = (angle: Angle) => {
     const at = set.angles.indexOf(angle);
     change((before) => removeAngle(before, angle.id));
-    removed(angle.name, (before) => returnAngle(before, angle, at));
+    removed(angleNameOf(angle, at), (before) => returnAngle(before, angle, at));
   };
   const duplicate = (id: string) => {
     const copied = copyProduct(set, id);
@@ -140,7 +130,7 @@ export function Studio() {
     setTab("light");
   };
 
-  const { intake, modelField, askModel, takeModel, labelWith, backdropWith } = useFiles({ set, change, open, fresh, picked: pickedId, onPaper: tab === "paper", pick, showPaper: () => setTab("paper") });
+  const { fields, ask, askModel, labelWith, backdropWith } = useFiles({ set, change, open, fresh, picked: pickedId, onPaper: tab === "paper", pick, showPaper: () => setTab("paper") });
   const outputButton = useRef<HTMLButtonElement>(null);
   const outputSheet = useRef<HTMLDivElement>(null);
 
@@ -175,11 +165,12 @@ export function Studio() {
   };
   const fit = () => onCamera({ zoom: 100, x: 0, y: 0 });
 
-  useStudioCommands({ set, tab, open: open && !dialog, picked: pickedId, chosen: chosenId, spinning, busy: shot.share !== null, canUndo, canRedo, undo, redo, take, cancel: shot.cancel, copyPicture, ask: intake.pick, add, remove, removeLight, duplicate, addLight, deselect: () => setPicked(null), relight, onCamera, fit, toggleSpin, keep, setDialog, setTab });
+  useStudioCommands({ set, tab, open: open && !dialog, picked: pickedId, chosen: chosenId, spinning, busy: shot.share !== null, canUndo, canRedo, undo, redo, take, cancel: shot.cancel, copyPicture, ask, add, remove, removeLight, duplicate, addLight, deselect: () => setPicked(null), relight, onCamera, fit, toggleSpin, keep, setDialog, setTab });
 
   const strip = <Angles set={set} ready={open} onGo={go} onKeep={keep} onRemove={forget} />;
-  const { page } = looks[set.look];
-  const colours = page[set.room];
+  const { paper, ink, gel, on } = looks[set.look].page[set.room];
+  /** Until the set is on the table, its place has the colours of the page. */
+  const coloured = open ? { "data-look": set.look, style: { "--paper": paper, "--ink": ink, "--gel": gel, "--on": on } as CSSProperties } : {};
   const plan = (
     <Plan
       set={shown}
@@ -208,19 +199,9 @@ export function Studio() {
     // biome-ignore lint/a11y/noStaticElementInteractions: it only holds keys back from the shortcuts
     <div className="studio" data-open={open || undefined} onKeyDown={guard}>
       <h1 className="hidden">Studio</h1>
-      {intake.field}
-      <input
-        ref={modelField}
-        type="file"
-        hidden
-        accept={modelTypes}
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) takeModel(file);
-        }}
-      />
-      <section className="studio-set" aria-label={t("Set")} data-look={set.look} style={{ "--paper": colours.paper, "--ink": colours.ink, "--gel": colours.gel, "--on": colours.on } as CSSProperties}>
+      {fields[0]}
+      {fields[1]}
+      <section className="studio-set" aria-label={t("Set")} {...coloured}>
         <Viewfinder set={shown} ready={open} heads={held} picked={tab === "products" ? pickedId : null} onPick={pick} onCamera={onCamera} onStart={rest} onStudio={met} onMood={onMood} why={why} margin={wide ? roomy : narrow} poster={sampled} touched={!fresh || touched || spinning} />
         {wide ? (
           <div className="studio-gels">

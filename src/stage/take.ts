@@ -1,11 +1,13 @@
 // Everything that leaves the studio as a file: a picture, a film, a page that
 // turns the product, and a ZIP with a whole list of pictures.
 import { t } from "@/i18n";
+import { fileName } from "@/kit";
 import { StageError } from "./errors";
 import { pixels } from "./framing";
 import { hex, linear, mix } from "./light";
 import { looks } from "./looks";
 import { endings, type FilmOrder, filmPixels, type Order, type PictureKind, type Shooting } from "./orders";
+import { pause } from "./pause";
 import { lightingPlan } from "./plan";
 import { seenFrom, type StageSet } from "./set";
 import type { Studio } from "./studio";
@@ -51,8 +53,10 @@ export function page(studio: Studio, set: StageSet, frames: number, title: strin
   return studio.hold(async () => {
     const images: string[] = [];
     const canvas = document.createElement("canvas");
+    // The same number for all of them, so that no picture is rougher than its neighbour.
+    const exposures = studio.exposures(width, height, 40, 1200, 8);
     for (let frame = 0; frame < frames; frame++) {
-      await studio.take({ set: turned(set, (frame * 360) / frames) }, { width, height, exposures: studio.exposures(width, height, 40, 1200, 8), signal }, canvas);
+      await studio.take({ set: turned(set, (frame * 360) / frames) }, { width, height, exposures, signal }, canvas);
       const { blob } = await encode(canvas, set.backdrop.kind === "none" ? "webp" : "jpeg", 0.86);
       images.push(await dataUrl(blob));
       onProgress?.((frame + 1) / frames);
@@ -124,15 +128,16 @@ export async function film(studio: Studio, set: StageSet, { seconds, size, rate,
       flat.height = height;
       const pen = flat.getContext("2d");
       if (!pen) throw new StageError("Could not save the image. Try a smaller size.");
+      const exposures = studio.exposures(width, height, 20, 700, 5);
       for (let frame = 0; frame < total; frame++) {
-        await studio.take({ set: turned(set, (way * frame * 360) / total), aspect: width / height }, { width, height, exposures: studio.exposures(width, height, 20, 700, 5), signal }, canvas);
+        await studio.take({ set: turned(set, (way * frame * 360) / total), aspect: width / height }, { width, height, exposures, signal }, canvas);
         pen.fillStyle = "#FFFFFF";
         pen.fillRect(0, 0, width, height);
         pen.drawImage(canvas, 0, 0);
         const picture = new VideoFrame(flat, { timestamp: Math.round((frame * 1e6) / rate), duration: Math.round(1e6 / rate) });
         encoder.encode(picture, { keyFrame: frame % (rate * 2) === 0 });
         picture.close();
-        while (encoder.encodeQueueSize > 3 && !broken) await new Promise((resolve) => setTimeout(resolve, 4));
+        while (encoder.encodeQueueSize > 3 && !broken) await pause(4);
         if (broken) throw new StageError("The film could not be written. Try a smaller size.");
         onProgress?.((frame + 1) / total);
       }
@@ -144,6 +149,9 @@ export async function film(studio: Studio, set: StageSet, { seconds, size, rate,
   if (broken || !frames.length) throw new StageError("The film could not be written. Try a smaller size.");
   return webm({ width, height, codec: codec.name, length: (total * 1000) / rate, frames });
 }
+
+/** What a file system allows of a name somebody has typed. */
+const allowed = (name: string) => fileName(name, "x").slice(0, -2);
 
 /** Every angle in every size, packed into one ZIP, with the plan of the lights if wanted. */
 export function shotList(studio: Studio, set: StageSet, shots: readonly Shooting[], orders: readonly Order[], plan: boolean, { signal, onProgress }: { signal?: AbortSignal; onProgress?: (done: number, share: number) => void } = {}): Promise<Blob> {
@@ -157,7 +165,7 @@ export function shotList(studio: Studio, set: StageSet, shots: readonly Shooting
         const scene: StageSet = { ...seenFrom(set, { ...camera, format: order.format }), backdrop: order.clear ? { ...set.backdrop, kind: "none" } : set.backdrop };
         const canvas = await studio.take({ set: scene }, { width, height, exposures: studio.exposures(width, height, 64, 9000), signal, onProgress: (share) => onProgress?.(done, share) });
         const { blob, kind } = await encode(canvas, order.kind);
-        files.push({ name: `${name} - ${order.name} ${width}x${height}.${endings[kind]}`, data: new Uint8Array(await blob.arrayBuffer()) });
+        files.push({ name: `${allowed(name)} - ${allowed(order.name)} ${width}x${height}.${endings[kind]}`, data: new Uint8Array(await blob.arrayBuffer()) });
         done++;
       }
     if (plan) files.push({ name: `${t("Lighting plan")}.svg`, data: new TextEncoder().encode(lightingPlan(set)) });

@@ -7,6 +7,7 @@ import { StageView } from "@/parts/StageView";
 import { type Angle, formats, limits, seenFrom, type StageSet } from "@/stage/set";
 import { useLocale } from "@/use-locale";
 import { isAt } from "./changes";
+import { angleNameOf } from "./names";
 
 /** A value once it has stopped changing. The small prints wait until the hands are off the large one. */
 function useSettled<T>(value: T, wait: number): T {
@@ -32,12 +33,12 @@ export function Angles({ set, ready, onGo, onKeep, onRemove }: Props) {
   return (
     <div className="angles">
       <ul aria-label={t("Kept angles")}>
-        {angles.map((angle) => (
+        {angles.map((angle, at) => (
           <li key={angle.id}>
-            <button type="button" className="angle" title={angle.name} aria-label={angle.name} data-user-content="" aria-pressed={isAt(camera, angle)} onClick={() => onGo(angle)} style={{ aspectRatio: formats[angle.camera.format] }}>
+            <button type="button" className="angle" title={angleNameOf(angle, at)} aria-label={angleNameOf(angle, at)} data-user-content="" aria-pressed={isAt(camera, angle)} onClick={() => onGo(angle)} style={{ aspectRatio: formats[angle.camera.format] }}>
               <Print set={set} settled={settled} angle={angle} ready={ready} />
             </button>
-            <button type="button" className="angle-remove" aria-label={t("Remove {name}", { name: angle.name })} onClick={() => onRemove(angle)}>
+            <button type="button" className="angle-remove" aria-label={t("Remove {name}", { name: angleNameOf(angle, at) })} onClick={() => onRemove(angle)}>
               <X size={14} aria-hidden="true" />
             </button>
           </li>

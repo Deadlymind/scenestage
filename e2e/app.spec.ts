@@ -96,6 +96,7 @@ test("opens with a set, changes the label, undoes it, takes the picture and find
   await page.setViewportSize(sizes.desktop);
   await enter(page);
   await expect(stage(page)).toHaveAttribute("data-state", "asleep");
+  await expect(page.locator(".poster")).toBeVisible();
   await develop(page);
   await shoot(page, "studio");
   const title = field(page, "Name");
@@ -119,6 +120,7 @@ test("opens with a set, changes the label, undoes it, takes the picture and find
   await expect(page.locator(".studio")).toHaveAttribute("data-open", "true");
   await page.getByRole("button", { name: "Bottle", exact: true }).first().click();
   await expect(title).toHaveValue("Lather");
+  await expect(page.locator(".poster")).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "File type" })).toHaveValue("webp");
   expect(problems).toEqual([]);
 });
@@ -282,7 +284,7 @@ test("takes a shot list into one ZIP", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await page.getByRole("button", { name: "Shot list" }).click();
   const dialog = page.getByRole("dialog", { name: "Shot list" });
-  await dialog.getByRole("textbox", { name: "Name of the angle" }).fill("From the left");
+  await dialog.getByRole("textbox", { name: "Name of the angle" }).fill("From the left/right");
   await dialog.getByRole("checkbox", { name: "Banner" }).uncheck();
   for (const [index, size] of ["400", "320"].entries()) {
     const long = dialog.getByRole("spinbutton", { name: "Longest side" }).nth(index);
@@ -295,8 +297,8 @@ test("takes a shot list into one ZIP", async ({ page }) => {
   expect(name).toMatch(/\.zip$/);
   const text = bytes.toString("latin1");
   expect(bytes.readUInt16LE(bytes.length - 12)).toBe(5);
-  for (const part of ["From the left - Shop 400x400.jpg", "As it is now - Story 180x320.jpg", "Lighting plan.svg"]) expect(text).toContain(part);
-  await expect(page.getByRole("button", { name: "From the left", exact: true })).toBeVisible();
+  for (const part of ["From the left right - Shop 400x400.jpg", "As it is now - Story 180x320.jpg", "Lighting plan.svg"]) expect(text).toContain(part);
+  await expect(page.getByRole("button", { name: "From the left/right", exact: true })).toBeVisible();
   await expect(page.locator(".angle .stage")).toHaveAttribute("data-state", "fine", patient);
   await expect(stage(page)).toHaveAttribute("data-state", "fine", patient);
   await shoot(page, "studio-angle");
@@ -315,10 +317,34 @@ test.describe("without 3D", () => {
     await page.getByRole("slider", { name: "Round lamp" }).focus();
     await expect(page.locator(".hero-hint")).toHaveText("WebGL 2 is unavailable. Turn on hardware acceleration in your browser.");
     await expect(shutter(page)).toBeDisabled();
+    await expect(page.getByRole("slider", { name: "Round lamp" })).toHaveCount(0);
     await shoot(page, "home-without-3d");
+    await page.getByRole("slider", { name: "Turntable" }).press("ArrowRight");
+    await expect(page.locator(".turntable .why")).toHaveText("WebGL 2 is unavailable. Turn on hardware acceleration in your browser.");
     await page.getByRole("radio", { name: "Midnight" }).first().check({ force: true });
     await expect(page.locator("html")).toHaveAttribute("data-look", "midnight");
     expect(problems).toEqual([]);
+  });
+
+  test("takes a model from the home page into the studio", async ({ page }) => {
+    await page.goto("/");
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Open GLB" }).click()]);
+    await chooser.setFiles(glb());
+    await expect(page.locator(".studio")).toHaveAttribute("data-open", "true");
+    await page.getByRole("button", { name: "cube", exact: true }).click();
+    await expect(panel(page)).toContainText("12 triangles");
+  });
+
+  test("takes a lesson from the guide into the studio", async ({ page }) => {
+    await page.goto("/guide/");
+    const lesson = page.locator('[data-lesson="soft"]');
+    await lesson.getByRole("slider", { name: "Size of the lamp" }).press("ArrowLeft");
+    await expect(lesson.getByRole("spinbutton", { name: "Size of the lamp" })).toHaveValue("109");
+    await expect(lesson.locator(".why")).toHaveText("WebGL 2 is unavailable. Turn on hardware acceleration in your browser.");
+    await lesson.getByRole("link", { name: "Open this set in the studio" }).click();
+    await expect(page.locator(".studio")).toHaveAttribute("data-open", "true");
+    await tab(page, "Light");
+    await expect(number(page, "Size")).toHaveValue("109");
   });
 
   test("builds, copies, moves and removes products", async ({ page }) => {
@@ -405,12 +431,14 @@ test.describe("without 3D", () => {
     await enter(page);
     const input = page.locator('input[type="file"]').first();
     await input.setInputFiles({ name: "broken.glb", mimeType: "model/gltf-binary", buffer: Buffer.from("this is not a model") });
-    await expect(page.locator(".k-toast[data-tone=bad]")).toContainText("This model could not be opened.");
+    const trouble = page.locator(".k-toast[data-tone=bad]");
+    await expect(trouble).toContainText("This model could not be opened.");
+    await expect(trouble).toHaveCSS("opacity", "1");
     await shoot(page, "studio-error");
     await input.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("this is not a picture") });
-    await expect(page.getByRole("alert").last()).toContainText("This picture could not be opened.");
+    await expect(trouble.filter({ hasText: "This picture could not be opened." })).toBeVisible();
     await input.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("notes") });
-    await expect(page.getByRole("alert").last()).toContainText("notes.txt");
+    await expect(trouble.filter({ hasText: "notes.txt" })).toBeVisible();
   });
 
   test("forgets everything on the privacy page", async ({ page }) => {
@@ -458,7 +486,7 @@ test("the studio holds long words and turns around for Arabic", async ({ page })
     await enter(page, `/editor/?lang=${lang}`);
     await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
     await settle(page, 700);
-    for (const name of width < 700 ? ["products", "light", "camera"] : ["products"]) {
+    for (const name of width < 700 ? ["products", "light", "camera"] : width < 900 ? ["products", "light", "paper", "camera"] : ["products"]) {
       await press(page.locator(`#tab-${name}`));
       for (const wide of await overflow(page)) found.push(`${lang} ${width} ${name}: ${wide}`);
       await shoot(page, `studio-${lang}-${width}-${name}`);

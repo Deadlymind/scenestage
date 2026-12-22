@@ -15,12 +15,12 @@
 .hero-picture {
   position: absolute;
   inset: 0;
-  --fade: linear-gradient(to right, transparent 3%, #000000 44%);
-  mask-image: var(--fade), linear-gradient(to bottom, #000000 78%, transparent 99%);
+  --in: to right;
+  mask-image: linear-gradient(var(--in), transparent, #000000 17%), linear-gradient(to bottom, #000000 78%, transparent 99%);
   mask-composite: intersect;
 }
-[dir="rtl"] .hero-picture {
-  --fade: linear-gradient(to left, transparent 3%, #000000 44%);
+[dir="rtl"] :is(.hero-picture, .still-hero) {
+  --in: to left;
 }
 .hero-words {
   grid-area: words;
@@ -55,7 +55,8 @@
   pointer-events: none;
 }
 .still-hero {
-  --side: min(112cqw, 94cqh);
+  --side: min(108cqw, 94cqh);
+  --in: to right;
   position: absolute;
   inset-block-start: 50%;
   left: 50%;
@@ -63,7 +64,7 @@
   height: calc(var(--side) * 2);
   translate: -50% -50%;
   background: var(--still-hero, none) center / 100% 100% no-repeat;
-  mask-image: linear-gradient(to right, transparent 8%, #000000 34%, #000000 88%, transparent), linear-gradient(to bottom, #000000 74%, transparent 96%);
+  mask-image: linear-gradient(var(--in), transparent 1%, #000000 15%, #000000 88%, transparent), linear-gradient(to bottom, #000000 calc(50% + 28cqh), transparent calc(50% + 49cqh));
   mask-composite: intersect;
 }
 .hero:has(.hero-picture[data-live]) .still-hero {
@@ -92,8 +93,12 @@
   gap: 1.5rem;
   padding-block-end: clamp(1.75rem, 5vh, 3.5rem);
 }
-/* The name of the light hangs at the end of its rail, where no lamp gets in the way. */
+/* The rail runs down the edge of the screen, and the name of the light hangs at its end: no lamp gets in the way there. */
 @media (min-width: 900px) {
+  .hanging.hero-gels {
+    align-self: flex-end;
+    margin-inline-end: calc(1.25rem - var(--edge));
+  }
   .hero-gels .gel {
     position: static;
   }
@@ -106,12 +111,11 @@
   }
   .hanging.hero-gels .gel-name {
     inset-block-start: calc(100% + 0.6rem);
-    inset-inline: -4rem;
+    inset-inline: auto 0;
     padding: 0;
     translate: none;
     background: none;
     color: var(--mark);
-    text-align: center;
   }
   .hero-gels .gel:has(:checked) .gel-name {
     opacity: 1;
@@ -527,7 +531,7 @@ html:not([lang="en"]) .hero h1 {
     mask-image: linear-gradient(to bottom, #000000 70%, transparent 92%);
   }
   .hero-hint {
-    padding-block-end: 0.5rem;
+    padding-block-end: 1.25rem;
   }
   .hero-desk {
     flex-direction: row;

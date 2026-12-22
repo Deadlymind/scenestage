@@ -1,9 +1,10 @@
 "use client";
 // Models and pictures that come in: chosen, dropped, pasted or sent by another app.
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { toast, useIntake } from "@/kit";
 import { complain } from "@/parts/complain";
+import { usePicker } from "@/parts/use-picker";
 import { files, modelTypes, pictureTypes } from "@/stage/files";
 import { firstSize } from "@/stage/label";
 import { limits, type Product, product, type StageSet } from "@/stage/set";
@@ -25,12 +26,12 @@ type Doing = {
   showPaper: () => void;
 };
 export type Opening = {
-  intake: ReturnType<typeof useIntake>;
-  /** The field that asks for a model alone. */
-  modelField: RefObject<HTMLInputElement | null>;
+  /** Have to be somewhere on the page. */
+  fields: readonly [any: ReactNode, model: ReactNode];
+  /** Asks for a model or a picture. */
+  ask: () => void;
   /** Asks for a model: a new one, or a new file for a product that is there. */
   askModel: (instead?: string) => void;
-  takeModel: (file: File) => void;
   labelWith: (id: string, file: File) => void;
   backdropWith: (file: File) => void;
 };
@@ -99,16 +100,15 @@ export function useFiles({ set, change, open, fresh, picked, onPaper, pick, show
     else void openPicture(waiting, onPaper ? "backdrop" : ([set.products.find(({ id }) => id === picked), ...set.products].find(takesLabel) ?? "backdrop"));
   });
 
-  const modelField = useRef<HTMLInputElement>(null);
   const instead = useRef<string | undefined>(undefined);
+  const models = usePicker(modelTypes, (file) => void openModel(file, instead.current));
   return {
-    intake,
-    modelField,
+    fields: [intake.field, models.field],
+    ask: intake.pick,
     askModel: (id) => {
       instead.current = id;
-      modelField.current?.click();
+      models.pick();
     },
-    takeModel: (file) => void openModel(file, instead.current),
     labelWith: (id, file) => {
       const one = set.products.find((each) => each.id === id);
       if (one) void openPicture(file, one);

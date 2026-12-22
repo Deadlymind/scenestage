@@ -12,13 +12,15 @@ import { type Camera, type Format, formats, newId, type StageSet } from "@/stage
 import { useLocale } from "@/use-locale";
 import { Dialog, Progress } from "./Dialog";
 import { Switch } from "./fields";
+import { angleNameOf } from "./names";
 import { readOrders, writeOrders } from "./orders";
 import { titleOf } from "./title";
 
 /** More would not fit into the memory of a phone. */
 const most = 60;
 const mostOrders = 8;
-type Shot = Shooting & { id: string; kept: boolean };
+/** `typed` is the name as it stands in its field, for angles that the visitor has kept. */
+type Shot = Shooting & { id: string; typed?: string };
 
 export function ListDialog({ set, onClose, onName }: { set: StageSet; onClose: () => void; onName: (id: string, name: string) => void }) {
   useLocale();
@@ -30,9 +32,9 @@ export function ListDialog({ set, onClose, onName }: { set: StageSet; onClose: (
   const shots = useMemo<Shot[]>(() => {
     const seen = (camera: Partial<Camera>): Camera => ({ ...set.camera, zoom: 100, x: 0, y: 0, ...camera });
     return [
-      { id: "now", name: t("As it is now"), camera: set.camera, kept: false },
-      ...set.angles.map(({ id, name, camera }) => ({ id, name, camera, kept: true })),
-      ...Object.entries(views).map(([name, view]) => ({ id: name, name: t(name), camera: seen(view), kept: false })),
+      { id: "now", name: t("As it is now"), camera: set.camera },
+      ...set.angles.map((angle, at) => ({ id: angle.id, name: angleNameOf(angle, at), typed: angle.name, camera: angle.camera })),
+      ...Object.entries(views).map(([name, view]) => ({ id: name, name: t(name), camera: seen(view) })),
     ];
   }, [set]);
   const [chosen, setChosen] = useState<readonly string[]>(() => ["now", ...set.angles.map(({ id }) => id)]);
@@ -54,14 +56,14 @@ export function ListDialog({ set, onClose, onName }: { set: StageSet; onClose: (
   const why = !wantedShots.length ? "Choose at least one angle." : !wantedOrders.length ? "Choose at least one size." : count > most ? t("Up to {count} pictures at a time. Leave out an angle or a size.", { count: most }) : "";
   const now = Math.min(count, Math.floor((job.share ?? 0) * count) + 1);
   return (
-    <Dialog title="Shot list" onClose={onClose} className="dialog-list">
+    <Dialog title="Shot list" onClose={onClose} busy={job.share !== null} className="dialog-list">
       <fieldset className="list-angles" disabled={job.share !== null}>
         <legend>Angles</legend>
         {shots.map((shot) => (
           <div key={shot.id} className="list-angle">
             <input id={`shot-${shot.id}`} type="checkbox" checked={chosen.includes(shot.id)} onChange={(event) => setChosen(event.target.checked ? [...chosen, shot.id] : chosen.filter((id) => id !== shot.id))} aria-label={shot.name} />
-            {shot.kept ? (
-              <input type="text" value={shot.name} maxLength={60} aria-label={t("Name of the angle")} data-user-content="" onChange={(event) => onName(shot.id, event.target.value)} />
+            {shot.typed !== undefined ? (
+              <input type="text" value={shot.typed} placeholder={shot.name} maxLength={60} aria-label={t("Name of the angle")} data-user-content="" onChange={(event) => onName(shot.id, event.target.value)} />
             ) : (
               <label htmlFor={`shot-${shot.id}`} data-user-content="">
                 {shot.name}

@@ -7,7 +7,7 @@ type Pen = CanvasRenderingContext2D;
 type Picture = CanvasImageSource & { width: number; height: number };
 
 /** Points per millimetre, as fine as fits into one texture. */
-export const density = (sheet: Pick<Sheet, "width" | "height">, most = 2048): number => Math.min(most / sheet.width, most / sheet.height, 12);
+const density = (sheet: Pick<Sheet, "width" | "height">, most = 2048): number => Math.min(most / sheet.width, most / sheet.height, 12);
 
 const fromRight = /[\u0590-\u08ff\ufb1d-\ufefc]/;
 

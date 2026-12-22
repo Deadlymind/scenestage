@@ -263,16 +263,4 @@ export class Props {
       this.props.delete(id);
     }
   }
-
-  dispose(): void {
-    for (const prop of this.props.values()) {
-      this.empty(prop);
-      prop.texture?.dispose();
-    }
-    this.props.clear();
-    for (const form of this.forms.values()) for (const shape of form.pieces.values()) shape.dispose();
-    this.forms.clear();
-    this.unseen.dispose();
-    this.pages?.dispose();
-  }
 }

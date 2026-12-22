@@ -1,10 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { linear } from "./light";
+import { balance, linear, lit, room, seen } from "./light";
 import { looks, staged } from "./looks";
 import { boundsOf } from "./measure";
-import { onTable } from "./light";
-import { type LookId, lookIds, product, readSet } from "./set";
+import { type LookId, lookIds, product, readSet, type StageSet } from "./set";
 
 const luminance = (hex: string) => {
   const [r, g, b] = linear(hex);
@@ -37,11 +36,27 @@ it("can be read in every look", () => {
     }
 });
 
+/** How bright white paper on the table is in the photo, in front of the products and far from any shadow. */
+function onTable(set: StageSet): number {
+  const here = room(set, boundsOf(set));
+  const gain = balance(set.camera.kelvin, set.camera.exposure);
+  const sum = [...lit(here.beams, [0, 0, 1], [0, 1, 0])];
+  const steps = 24;
+  for (let up = 0; up < steps; up++)
+    for (let turn = 0; turn < steps; turn++) {
+      const y = (up + 0.5) / steps;
+      const angle = ((turn + 0.5) / steps) * Math.PI * 2;
+      const side = Math.sqrt(1 - y * y);
+      seen(here, [side * Math.sin(angle), y, side * Math.cos(angle)]).forEach((light, at) => {
+        sum[at] += (light * 2 * y) / (steps * steps);
+      });
+    }
+  return 0.2126 * sum[0] * gain[0] + 0.7152 * sum[1] * gain[1] + 0.0722 * sum[2] * gain[2];
+}
+
 it("lights white paper in front of the products neither grey nor burnt out in a bright room", () => {
   for (const id of lookIds) {
-    const set = staged([product("bottle")], id);
-    const [r, g, b] = onTable(set, boundsOf(set), [0, 0, 1]);
-    const bright = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const bright = onTable(staged([product("bottle")], id));
     expect(bright, id).toBeGreaterThan(0.6);
     expect(bright, id).toBeLessThan(1.5);
   }

@@ -35,7 +35,6 @@ import { aim, balance, type Beam, beam, linear, type Rgb, room, type Room, seen 
 import { type PaperLook, paper, paperLook, setRgb, type Shared, shared } from "./materials";
 import { boundsOf } from "./measure";
 import { Props } from "./props";
-import { release } from "./release";
 import { disc, type Moves, moves } from "./sampling";
 import type { StageSet } from "./set";
 import { sheetOfPaper } from "./shapes/sweep";
@@ -59,6 +58,8 @@ const near = 0.12;
 const far = 160;
 /** How far the light from above stands away. */
 const skyAt = 20;
+/** Its shadow map reaches out this much further than the products, because soft shadows do too. */
+const skyRoom = 1.3;
 /** Light may creep this far behind an edge, 1.2 millimetres, so that a surface does not shade itself. */
 const creep = 0.012;
 const pi = Math.PI;
@@ -366,7 +367,8 @@ export class Stage {
       lamp.shadow.autoUpdate = from.power > 0 && set.floor.shadows;
     });
     const { camera } = this.sky.shadow;
-    Object.assign(camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: Math.max(0.1, skyAt - reach - 0.1), far: skyAt * 2 });
+    const open = reach * skyRoom;
+    Object.assign(camera, { left: -open, right: open, top: open, bottom: -open, near: Math.max(0.1, skyAt - reach - 0.1), far: skyAt * 2 });
     camera.updateProjectionMatrix();
     this.sky.shadow.bias = -creep / (camera.far - camera.near);
     this.sky.target.position.set(...middle);
@@ -472,7 +474,8 @@ export class Stage {
     this.sky.intensity = 2 * pi * even;
     const { floor } = now.shot.set;
     this.sky.shadow.intensity = floor.shadows ? Math.min(1, 0.45 + total / 16) : 0;
-    this.sky.shadow.radius = Math.min(20, Math.max(2, 60 / Math.sqrt(total))) * share;
+    // This is the softness at the foot of a product. It grows from there, see materials.ts.
+    this.sky.shadow.radius = Math.max(1.4, (Math.min(0.05, 0.2 / Math.sqrt(total)) * texels) / skyRoom);
     this.skyLook.value.set(way[0], way[1], way[2], grey(colour) * 2 * even);
   }
 
@@ -485,6 +488,7 @@ export class Stage {
     const index = this.taken;
     const step = moves(index, this.lamps.length);
     this.aimLights(step, index, total);
+    this.look.uTaken.value = index;
 
     const lx = step.lens[0] * from.aperture;
     const ly = step.lens[1] * from.aperture;
@@ -569,26 +573,6 @@ export class Stage {
       done = true;
       return true;
     };
-  }
-
-  /** Where things appear in the current picture. */
-  get current(): { view: View; bounds: Bounds } | null {
-    return this.now && { view: this.now.view, bounds: this.now.bounds };
-  }
-
-  dispose(): void {
-    this.props.dispose();
-    this.heads.dispose();
-    this.lampsFor(0);
-    this.sky.dispose();
-    release(this.sweep.group);
-    for (const sheet of this.papers.values()) sheet.dispose();
-    for (const buffer of [this.sample, this.sum, this.mirror]) buffer.dispose();
-    this.backdrop?.texture.dispose();
-    this.adding.dispose();
-    this.developing.dispose();
-    this.sheet.geometry.dispose();
-    this.renderer.dispose();
   }
 }
 

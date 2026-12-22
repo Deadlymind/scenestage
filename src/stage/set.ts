@@ -175,7 +175,7 @@ export const newId = (): string => {
   return last.toString(36);
 };
 
-export const plainLabel: Label = { art: "words", title: "Plain", line: "It does what it says.", layout: "stack", ink: "#12242B", paper: "#F6F4EE", picture: null, x: 0, y: 0, size: 100, turn: 0 };
+const plainLabel: Label = { art: "words", title: "Plain", line: "It does what it says.", layout: "stack", ink: "#12242B", paper: "#F6F4EE", picture: null, x: 0, y: 0, size: 100, turn: 0 };
 
 const starts: Record<Kind, { body: string; trim: string; finish: Finish; label?: Partial<Label> }> = {
   bottle: { body: "#F6F4EE", trim: "#12242B", finish: "satin", label: { layout: "tower", title: "Soap", line: "For hands. Both of them." } },
@@ -288,7 +288,7 @@ function readLamp(value: unknown): Lamp | null {
   };
 }
 
-export function readCamera(value: unknown): Camera {
+function readCamera(value: unknown): Camera {
   const from = isRecord(value) ? value : {};
   const range = ranges.camera;
   const start = plainCamera;

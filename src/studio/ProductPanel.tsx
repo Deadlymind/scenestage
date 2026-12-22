@@ -74,7 +74,7 @@ function AddMenu({ full, onAdd, onOpen }: { full: boolean; onAdd: (kind: Kind) =
         <Plus size={24} aria-hidden="true" />
         <span>Add</span>
       </button>
-      <div ref={menu} id="add-product" popover="auto" className="menu add-menu" onToggle={(event) => (event.newState === "open" ? placeBy(button.current, menu.current) : undefined)}>
+      <div ref={menu} id="add-product" popover="auto" className="menu" onToggle={(event) => (event.newState === "open" ? placeBy(button.current, menu.current) : undefined)}>
         <div className="add-shapes">{shapes.map(row)}</div>
         <p>Studio models</p>
         <div className="add-shapes">{samples.map(row)}</div>

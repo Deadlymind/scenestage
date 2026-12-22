@@ -3,7 +3,7 @@ import { t } from "@/i18n";
 import { longRange, type Order, pictureKinds } from "@/stage/orders";
 import { clamp, type Format, formats } from "@/stage/set";
 
-export const ordersKey = "scenestage-orders";
+const ordersKey = "scenestage-orders";
 export type ListOrder = Order & { on: boolean };
 
 const usual = (): ListOrder[] => [

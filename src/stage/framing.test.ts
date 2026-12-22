@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { type Bounds, fitted, onPlane, pixels, project, view, within } from "./framing";
+import { type Bounds, fitted, pixels, project, view, within } from "./framing";
 import { formats, plainCamera } from "./set";
 
 const bounds: Bounds = { radius: 1.2, height: 2.1 };
@@ -38,22 +38,7 @@ it("shows the same photo when it is only a part of a larger picture", () => {
   expect(inside.y).toBeCloseTo(place.y + alone.y * place.height);
 });
 
-it("finds the place on the table under the pointer", () => {
-  const eye = view({ ...plainCamera, tilt: 30 }, bounds, 1.5);
-  const { x, y } = project(eye, [0.7, 0, -0.4]);
-  const found = onPlane(eye, x, y);
-  expect(found?.[0]).toBeCloseTo(0.7);
-  expect(found?.[1]).toBeCloseTo(0);
-  expect(found?.[2]).toBeCloseTo(-0.4);
-  // Above the horizon there is no table.
-  expect(onPlane(view({ ...plainCamera, tilt: 0 }, bounds, 1), 0.5, 0.2)).toBeNull();
-});
-
 it("fits a frame into a room", () => {
   expect(fitted(1000, 500, 1)).toEqual({ x: 0.25, y: 0, width: 0.5, height: 1 });
-  const place = fitted(400, 800, 2, 20);
-  expect(place.x).toBeCloseTo(0.05);
-  expect(place.y).toBeCloseTo(0.3875);
-  expect(place.width).toBeCloseTo(0.9);
-  expect(place.height).toBeCloseTo(0.225);
+  expect(fitted(400, 800, 2)).toEqual({ x: 0, y: 0.375, width: 1, height: 0.25 });
 });

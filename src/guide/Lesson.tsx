@@ -30,7 +30,7 @@ export function Lesson({ at }: { at: number }) {
       <div className="lesson-words">
         <h2 id={`lesson-${id}`}>{title}</h2>
         <p>{text}</p>
-        <div className="dial">
+        <div className={`dial ${dial.unit === "°" ? "dial-degrees" : ""}`}>
           <Sketch set={set} />
           <div className="range" style={{ "--share": (value - dial.min) / (dial.max - dial.min) } as CSSProperties}>
             <label htmlFor={`dial-${id}`}>{dial.name}</label>

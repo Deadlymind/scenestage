@@ -40,7 +40,7 @@ export function useLook(): LookId {
 
 const never = () => () => undefined;
 /** Whether the page has reached the browser. Before that, nobody knows the theme. */
-export const useArrived = (): boolean => useSyncExternalStore(never, () => true, () => false);
+const useArrived = (): boolean => useSyncExternalStore(never, () => true, () => false);
 
 /** The dark theme is a studio with the ceiling light off. */
 export function useRoom(): { room: RoomLight; ready: boolean } {

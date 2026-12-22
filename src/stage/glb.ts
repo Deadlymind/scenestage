@@ -21,7 +21,7 @@ type Gltf = {
 const magic = 0x46546c67;
 const jsonChunk = 0x4e4f534a;
 const binaryChunk = 0x004e4942;
-export const heaviest = 60 * 1024 * 1024;
+const heaviest = 60 * 1024 * 1024;
 const mostTriangles = 2_000_000;
 
 function definition(bytes: Uint8Array): Gltf {

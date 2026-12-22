@@ -1,6 +1,6 @@
 "use client";
 // The controls of the studio: a row of choices, a colour and a switch. Sliders are in parts/range.tsx.
-import { type ReactNode, useId, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useState } from "react";
 import "./fields.css";
 
 export type Option<T extends string> = { id: T; name: string; icon?: ReactNode };
@@ -58,7 +58,7 @@ export function Colour({ name, value, onChange, swatches }: { name: string; valu
         />
       </span>
       {swatches ? (
-        <span className="swatches">
+        <span className="swatches" style={{ "--count": swatches.length } as CSSProperties}>
           {swatches.map(([colour, called]) => (
             <button key={colour} type="button" style={{ background: colour }} aria-label={called} title={called} aria-pressed={colour.toUpperCase() === value.toUpperCase()} onClick={() => onChange(colour)} />
           ))}
@@ -78,13 +78,10 @@ export function Switch({ name, checked, onChange }: { name: string; checked: boo
 }
 
 /** Things that belong together, under a heading. */
-export function Group({ title, children, tools }: { title: string; children: ReactNode; tools?: ReactNode }) {
+export function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="group">
-      <header>
-        <h3>{title}</h3>
-        {tools}
-      </header>
+      <h3>{title}</h3>
       {children}
     </section>
   );

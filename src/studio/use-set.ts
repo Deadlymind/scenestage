@@ -10,7 +10,7 @@ import { setLook, useLook, useRoom } from "@/look";
 import { files } from "@/stage/files";
 import { staged } from "@/stage/looks";
 import { type LookId, readSet, type RoomLight, type StageSet } from "@/stage/set";
-import { draftKey } from "@/work";
+import { draftKey, rememberOwn } from "@/work";
 
 const sample = (look: LookId, room: RoomLight): StageSet => staged(trio, look, room, { turn: 0, tilt: 11, lens: 62, format: "1:1" });
 
@@ -20,6 +20,8 @@ export type OpenSet = {
   open: boolean;
   /** True while the sample has not been touched. */
   fresh: boolean;
+  /** The studio began with the sample, or is about to. There is a finished picture of it. */
+  sampled: boolean;
   missing: readonly string[];
   savedAt: number | null;
   refused: boolean;
@@ -34,6 +36,7 @@ export function useSet(): OpenSet {
   const { value, reset, set } = history;
   const [open, setOpen] = useState(false);
   const [mine, setMine] = useState(false);
+  const [sampled, setSampled] = useState(true);
   const [missing, setMissing] = useState<readonly string[]>([]);
   const [task, setTask] = useState<Task | null>(null);
   const kept = useRef<StageSet | null>(null);
@@ -54,6 +57,7 @@ export function useSet(): OpenSet {
       toast(t("The set from the other page is on the table."), { id: "handed", description: t("Your last set is one step back."), action: { label: t("Bring it back"), onClick: history.undo } });
     } else reset(first);
     setMine(Boolean(handed ?? old));
+    setSampled(!(handed ?? old));
     setTask(handed?.task ?? null);
     setOpen(true);
     const gone = await files.ready(first);
@@ -68,10 +72,14 @@ export function useSet(): OpenSet {
     void begin();
   }, [draft.ready, begin]);
 
+  useEffect(() => {
+    if (open) rememberOwn(!fresh);
+  }, [open, fresh]);
+
   // The page takes on the colours of the set, also when a step is undone.
   useEffect(() => {
     if (open) setLook(value.look);
   }, [open, value.look]);
 
-  return { history, open, fresh, missing, savedAt: draft.savedAt, refused: draft.refused, task };
+  return { history, open, fresh, sampled, missing, savedAt: draft.savedAt, refused: draft.refused, task };
 }

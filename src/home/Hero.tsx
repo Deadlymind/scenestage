@@ -22,7 +22,7 @@ import { useLocale } from "@/use-locale";
 import { trio } from "./sets";
 
 /** The photo is a square in the picture that fills the whole first screen: as large as its frame, see home.css. */
-const side = { width: 1.12, height: 0.94 };
+const side = { width: 1.08, height: 0.94 };
 type Moved = Record<number, Partial<Pick<Lamp, "angle" | "height">>>;
 type Print = { address: string; blob: Blob; width: number; height: number };
 
@@ -139,7 +139,7 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
       </div>
       <div ref={stage} className="hero-stage" dir="ltr">
         <StageView scene={scene} touched={touched} wanted={near} onStudio={setStudio} onMood={onMood} className="hero-picture" label={t("A box, a bottle and a can on a sweep of coloured paper, lit by two lamps")} />
-        {place && layout ? (
+        {place && layout && mood !== "failed" ? (
           <Grips
             set={set}
             place={place}

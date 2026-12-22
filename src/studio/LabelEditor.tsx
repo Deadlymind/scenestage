@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { arrow, drag } from "@/parts/drag";
 import { Range } from "@/parts/range";
+import { usePicker } from "@/parts/use-picker";
 import { files, pictureTypes } from "@/stage/files";
 import { drawLabel, pageFonts } from "@/stage/label";
 import { layoutNames } from "@/stage/names";
@@ -28,9 +29,8 @@ type Props = { product: Product; onLabel: (next: Partial<Label>, what?: string) 
 
 export function LabelEditor({ product, onLabel, onPicture }: Props) {
   const { label } = product;
-  const field = useRef<HTMLInputElement>(null);
+  const { field, pick } = usePicker(pictureTypes, onPicture);
   const range = ranges.label;
-  const pick = () => field.current?.click();
   return (
     <Group title="Label">
       <Choice
@@ -43,18 +43,7 @@ export function LabelEditor({ product, onLabel, onPicture }: Props) {
         value={label.art}
         onChange={(art) => (art === "picture" && !label.picture ? pick() : onLabel({ art }))}
       />
-      <input
-        ref={field}
-        type="file"
-        hidden
-        accept={pictureTypes}
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) onPicture(file);
-        }}
-      />
-      {label.art === "none" ? null : <LabelSheet product={product} onLabel={onLabel} />}
+      {field}
       {label.art === "words" ? (
         <>
           <label className="text-field">
@@ -65,6 +54,11 @@ export function LabelEditor({ product, onLabel, onPicture }: Props) {
             <span>Small print</span>
             <input type="text" maxLength={200} value={label.line} data-user-content="" onChange={(event) => onLabel({ line: event.target.value }, "line")} />
           </label>
+        </>
+      ) : null}
+      {label.art === "none" ? null : <LabelSheet product={product} onLabel={onLabel} />}
+      {label.art === "words" ? (
+        <>
           <Choice label="Arrangement" className="choice-icons" options={layouts.map((layout) => ({ id: layout, name: layoutNames[layout], icon: icon(layout) }))} value={label.layout} onChange={(layout) => onLabel({ layout })} />
           <Colour name="Ink" value={label.ink} onChange={(ink) => onLabel({ ink }, "ink")} />
         </>

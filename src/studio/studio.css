@@ -44,6 +44,9 @@
   color: var(--ink);
 }
 .viewfinder {
+  --around: 12rem;
+  --above: 3.25rem;
+  container-type: size;
   position: absolute;
   inset: 0;
   overflow: clip;
@@ -73,13 +76,32 @@
   display: block;
 }
 
-/* A finished picture of the sample. It reaches out over the frame, as far as the paper is seen. */
-.poster::before {
+/* A finished picture of the sample, there before anything else is. Its photo is a square
+   as large as the frame, and it reaches out over it as far as the paper is seen. */
+.poster {
+  --side: min(100cqw - var(--around), 100cqh - var(--above));
+  inset-block-start: 50%;
+  left: 50%;
+  width: calc(var(--side) * 1.6);
+  height: calc(var(--side) * 1.0743);
+  translate: -50% -50%;
+}
+.poster::before,
+.poster::after {
   content: "";
   position: absolute;
-  inset: -3.72% -30%;
+  inset: 0;
   background: var(--still-studio, none) center / 100% 100% no-repeat;
-  mask-image: linear-gradient(to right, transparent, #000000 14%, #000000 86%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000000 14%, #000000 86%, transparent), linear-gradient(to bottom, transparent, #000000 3.4%, #000000 96.6%, transparent);
+  mask-composite: intersect;
+}
+/* Around it the paper runs on. A stretched and blurred copy has the right colours for that. */
+.poster::before {
+  inset: -18% -25%;
+  filter: blur(1.5rem);
+}
+[data-own] .studio:not([data-open]) .poster {
+  display: none;
 }
 .viewfinder:has(.stage[data-live]) .poster {
   visibility: hidden;
@@ -134,19 +156,8 @@
   box-sizing: content-box;
   filter: drop-shadow(0 0 1px #0a1418) drop-shadow(0 0 1px #0a1418);
 }
-.viewfinder-why {
-  position: absolute;
+.viewfinder > .why {
   inset-block-end: 1rem;
-  inset-inline: 0;
-  width: fit-content;
-  margin-inline: auto;
-  padding: 0.4rem 0.8rem;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 0.95rem;
-}
-.viewfinder-why:empty {
-  display: none;
 }
 
 /* Gels hang from the rail, and below them the cord of the ceiling light. */
@@ -298,10 +309,10 @@
 }
 .angle-keep {
   display: flex;
-  flex: none;
   align-items: center;
   gap: 0.4rem;
-  max-width: 9.5rem;
+  min-width: 7.5rem;
+  max-width: 12rem;
   min-height: 2.75rem;
   padding: 0.35rem 0.8rem;
   border: 1.5px dashed var(--line);
@@ -517,9 +528,51 @@
   background: color-mix(in srgb, var(--paper) 18%, var(--ink));
 }
 
+/* Messages come up over the set, not over the buttons of the desk. */
+body:has(.studio) .k-toasts {
+  inset-inline-end: 23.5rem;
+  bottom: 9rem;
+}
+
 @media (max-width: 1240px) {
   .studio {
     --panel: 21.5rem;
+  }
+  body:has(.studio) .k-toasts {
+    inset-inline-end: 21.5rem;
+  }
+}
+
+/* The set on top and one sheet below it, wide enough for two columns of settings. */
+@media (min-width: 640px) and (max-width: 899.98px) {
+  .panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    column-gap: 2.5rem;
+  }
+  .panel > * {
+    grid-column: 1 / -1;
+  }
+  .panel > .group {
+    grid-column: 2;
+    align-self: start;
+  }
+  .panel > .group:first-of-type {
+    grid-column: 1;
+    grid-row: span 5;
+  }
+  /* In these two it is the second group that is tall. */
+  .panel:is([aria-labelledby="tab-paper"], [aria-labelledby="tab-camera"]) > .group {
+    grid-area: auto / 1;
+  }
+  .panel:is([aria-labelledby="tab-paper"], [aria-labelledby="tab-camera"]) > .group:nth-of-type(2) {
+    grid-area: auto / 2 / span 5;
+  }
+  .panel[aria-labelledby="tab-paper"] > .group:nth-of-type(2) {
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
 }
 
@@ -530,9 +583,17 @@
     height: calc(100svh - 3.5rem);
     min-height: 32rem;
   }
+  body:has(.studio) .k-toasts {
+    inset-inline-end: 0;
+    bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
   .studio-gels,
   .studio-panel > .plan {
     display: none;
+  }
+  .viewfinder {
+    --around: 1.5rem;
+    --above: 1.5rem;
   }
   /* Beside the photo, where they do not cover the corners of its frame. */
   .studio-moves {

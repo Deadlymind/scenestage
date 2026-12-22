@@ -1,8 +1,8 @@
 // Takes the still pictures that stand in for the live ones: until the studio
 // has opened, on devices without a graphics chip, and where 3D is not possible
 // at all. The site photographs itself, so nothing jumps when its own picture
-// is there. Only missing stills are taken. To take one again, delete it in
-// public/stage, run the tests, and copy the new one over from e2e/.shots.
+// is there. To take one again, take it off the list below, run the tests, and
+// copy the new one from e2e/.shots to public/stage.
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { type LookId, lookIds } from "../src/stage/set";
@@ -37,20 +37,17 @@ const guide: Record<string, string> = {
 type Still = { name: string; look: LookId; theme: Theme; part: Part };
 const file = ({ name, theme }: Still) => `${name}${theme === "dark" ? "-dark" : ""}.webp`;
 
-/** Stills that were taken with the light as it is now. */
-const fresh = new Set(
-  `look-arctic look-arctic-dark look-daylight look-daylight-dark look-midnight look-midnight-dark look-mint look-mint-dark look-plum look-plum-dark look-studio look-studio-dark shapes-arctic shapes-arctic-dark shapes-daylight shapes-daylight-dark shapes-midnight shapes-midnight-dark shapes-mint shapes-mint-dark shapes-plum shapes-plum-dark studio-arctic studio-arctic-dark studio-daylight studio-daylight-dark studio-midnight studio-midnight-dark studio-mint studio-mint-dark studio-plum studio-plum-dark turntable-arctic turntable-arctic-dark turntable-daylight turntable-daylight-dark turntable-midnight turntable-mint turntable-mint-dark turntable-plum turntable-plum-dark`
-    .split(" ")
-    .map((name) => `${name}.webp`),
-);
 const all = (["light", "dark"] as const).flatMap((theme): Still[] => [
   ...lookIds.flatMap((look) => Object.entries(parts).map(([part, how]) => ({ name: `${part}-${look}`, look, theme, part: how }))),
   ...Object.entries(guide).map(([name, stage]) => ({ name, look: "arctic" as const, theme, part: { at: "/guide/", stage: () => stage, width: name.startsWith("step") ? 480 : 1000, style: ".step { width: 480px; } .lesson-picture { position: relative; width: 1000px; }" } })),
 ]);
-const wanted = all.filter((still) => !fresh.has(file(still)) || !existsSync(`public/stage/${file(still)}`));
-// What a new visitor sees comes first.
-const first = ({ name, look }: Still) => Number(look === "arctic" || name.startsWith("look"));
-wanted.sort((a, b) => first(b) - first(a));
+/** Stills that show the light as it is now. The others are taken again, as many as there is time for. */
+const fresh = new Set<string>([]);
+const missing = (still: Still) => !existsSync(`public/stage/${file(still)}`);
+const wanted = all.filter((still) => missing(still) || !fresh.has(file(still)));
+// What is missing comes first, then what a new visitor sees.
+const rank = (still: Still) => (missing(still) ? 4 : 0) + (/^step-(table|label)/.test(still.name) ? 2 : 0) + (still.look === "arctic" || still.name.startsWith("look") ? 1 : 0);
+wanted.sort((a, b) => rank(b) - rank(a));
 
 for (const still of wanted) {
   const { look, theme } = still;

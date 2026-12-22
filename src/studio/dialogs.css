@@ -23,6 +23,7 @@
   margin-block-end: 1.25rem;
 }
 .dialog-inner > header h2 {
+  outline: none;
   font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
 }
 .dialog-turn .dialog-inner {

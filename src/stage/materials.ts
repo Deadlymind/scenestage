@@ -9,6 +9,7 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   NoBlending,
+  ShaderChunk,
   type Texture,
   Vector3,
   Vector4,
@@ -176,7 +177,28 @@ export type PaperLook = {
   uMirrorAt: IUniform<Matrix4>;
   uPolish: IUniform<number>;
   uShade: IUniform<number>;
+  /** Number of pictures before this one. */
+  uTaken: IUniform<number>;
 };
+
+/**
+ * The light of the room comes from some thirty directions, one for each picture. Near a product their
+ * shadows meet. Further out they would lie apart like petals, so there every single one is softer.
+ */
+const melting = /* glsl */ `
+float stageSpread = 1.0;
+{
+  vec3 stageAt = transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz);
+  float stageRun = 4.0;
+  for (int i = 0; i < STAGE_COLUMNS; i++) {
+    if (i >= uColumns) break;
+    stageRun = min(stageRun, max(0.0, length(uColumn[i].xy - stageAt.xz) - uColumn[i].z));
+  }
+  stageSpread += 10.0 * stageRun;
+}
+${ShaderChunk.lights_fragment_begin.replace("directionalLightShadow.shadowRadius", "directionalLightShadow.shadowRadius * stageSpread")}`;
+/** The grain of soft shadows is another one in every picture, so that it averages out. */
+const grain = ShaderChunk.shadowmap_pars_fragment.replace(/interleavedGradientNoise\(\s*gl_FragCoord\.xy\s*\)/g, "interleavedGradientNoise(gl_FragCoord.xy + 5.588238 * uTaken)");
 
 const paperEnd = /* glsl */ `
 {
@@ -223,12 +245,14 @@ export function paper(stage: Shared, look: PaperLook, sky: IUniform<Vector4>, ca
     Object.assign(shader.uniforms, stage.uniforms, look, { uSky: sky });
     const defines = `${catches ? "#define STAGE_CATCH\n" : ""}${polished ? "#define STAGE_MIRROR\n" : ""}`;
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${defines}${studio(stage.lamps)}uniform vec3 uGlow;\nuniform sampler2D uMirror;\nuniform mat4 uMirrorAt;\nuniform float uPolish;\nuniform float uShade;\nuniform vec4 uSky;`)
+      .replace("#include <common>", `#include <common>\n${defines}${studio(stage.lamps)}uniform vec3 uGlow;\nuniform sampler2D uMirror;\nuniform mat4 uMirrorAt;\nuniform float uPolish;\nuniform float uShade;\nuniform float uTaken;\nuniform vec4 uSky;`)
+      .replace("#include <shadowmap_pars_fragment>", grain)
+      .replace("#include <lights_fragment_begin>", melting)
       .replace("#include <opaque_fragment>", `#include <opaque_fragment>\n${paperEnd}`);
   };
   material.customProgramCacheKey = () => `paper-${stage.lamps}${catches ? "-catch" : ""}${polished ? "-mirror" : ""}`;
   return material;
 }
 
-export const paperLook = (): PaperLook => ({ uGlow: { value: new Vector3() }, uMirror: { value: null }, uMirrorAt: { value: new Matrix4() }, uPolish: { value: 0 }, uShade: { value: 1 } });
+export const paperLook = (): PaperLook => ({ uGlow: { value: new Vector3() }, uMirror: { value: null }, uMirrorAt: { value: new Matrix4() }, uPolish: { value: 0 }, uShade: { value: 1 }, uTaken: { value: 0 } });
 export const setRgb = (to: Vector3, [r, g, b]: Rgb, by = 1): Vector3 => to.set(r * by, g * by, b * by);

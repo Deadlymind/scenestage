@@ -145,19 +145,33 @@
 }
 .dial .number input {
   flex: none;
-  width: 2.1ch;
+  width: 3ch;
   height: auto;
   min-height: 0;
   font-size: clamp(3.5rem, 6vw, 5.25rem);
   line-height: 1;
   text-align: start;
 }
+@supports (field-sizing: content) {
+  .dial .number input {
+    width: auto;
+    field-sizing: content;
+  }
+}
 .dial .number input:focus-visible {
   outline-offset: 0;
 }
 .dial .number > span {
+  min-width: 0;
   color: inherit;
   font-size: 1.75rem;
+}
+.dial-degrees .number {
+  gap: 0;
+}
+.dial-degrees .number > span {
+  font-size: clamp(3.5rem, 6vw, 5.25rem);
+  line-height: 1;
 }
 .sketch {
   width: 100%;

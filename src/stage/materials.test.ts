@@ -22,4 +22,6 @@ it("finds its places in the shaders of three.js", () => {
   const sheet = changed(paper(stage, paperLook(), { value: null as never }, true, true), ShaderLib.lambert);
   expect(sheet).toContain("#define STAGE_CATCH");
   expect(sheet).toContain("gl_FragColor = vec4(outgoingLight, stageCover);");
+  expect(sheet).toContain("directionalLightShadow.shadowRadius * stageSpread");
+  expect(sheet.includes("5.588238 * uTaken"), "the grain of soft shadows moves").toBe(true);
 });

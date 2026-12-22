@@ -39,8 +39,8 @@
 }
 [data-look="studio"] {
   --still-hero: url("/stage/hero-studio.webp");
-  --still-studio: none;
-  --still-shapes: none;
+  --still-studio: url("/stage/studio-studio.webp");
+  --still-shapes: url("/stage/shapes-studio.webp");
   --still-turntable: url("/stage/turntable-studio.webp");
   --still-look: url("/stage/look-studio.webp");
 }
@@ -81,13 +81,13 @@
   --still-hero: url("/stage/hero-midnight-dark.webp");
   --still-studio: url("/stage/studio-midnight-dark.webp");
   --still-shapes: url("/stage/shapes-midnight-dark.webp");
-  --still-turntable: none;
+  --still-turntable: url("/stage/turntable-midnight-dark.webp");
   --still-look: url("/stage/look-midnight-dark.webp");
 }
 .dark[data-look="studio"],
 .dark [data-look="studio"] {
-  --still-hero: none;
-  --still-studio: none;
+  --still-hero: url("/stage/hero-studio-dark.webp");
+  --still-studio: url("/stage/studio-studio-dark.webp");
   --still-shapes: none;
   --still-turntable: none;
   --still-look: url("/stage/look-studio-dark.webp");

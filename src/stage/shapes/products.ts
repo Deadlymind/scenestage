@@ -87,7 +87,7 @@ export function can(dims: Sizes): Solid {
   };
 }
 
-export function carton(dims: Sizes): Solid {
+function carton(dims: Sizes): Solid {
   const { width, height, depth } = dims;
   const edge = Math.min(1.1, width * 0.05, height * 0.05, depth * 0.05);
   const around = 2 * (width + depth);

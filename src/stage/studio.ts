@@ -8,6 +8,7 @@ import { StageError } from "./errors";
 import { files } from "./files";
 import type { Place } from "./framing";
 import { type Fonts, pageFonts } from "./label";
+import { pause } from "./pause";
 import type { StageSet } from "./set";
 import { type Shot, Stage } from "./stage";
 
@@ -135,8 +136,6 @@ export type Taking = {
   signal?: AbortSignal;
 };
 
-const pause = (time = 0) => new Promise<void>((resolve) => setTimeout(resolve, time));
-
 export class Studio {
   private readonly stage: Stage;
   private readonly lives = new Set<Live>();
@@ -165,6 +164,10 @@ export class Studio {
     });
     files.onReady(() => {
       for (const live of this.lives) live.touch();
+    });
+    // A tab out of sight draws nothing. That pause must not look like a slow device.
+    document.addEventListener("visibilitychange", () => {
+      this.flight = null;
     });
   }
 
@@ -359,7 +362,7 @@ export class Studio {
       for (let each = 0; each < this.batch && this.stage.count < exposures; each++) this.stage.expose(exposures);
       await this.landed(signal);
       const took = performance.now() - since;
-      this.learn(took, this.batch * cost(size));
+      if (!document.hidden) this.learn(took, this.batch * cost(size));
       if (took < 40) this.batch = Math.min(16, this.batch * 2);
       else if (took > 160) this.batch = Math.max(1, Math.floor(this.batch / 2));
       onProgress?.(this.stage.count / exposures);

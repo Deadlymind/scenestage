@@ -68,7 +68,7 @@ export type Beam = {
 
 /** The point all lamps look at. */
 export const aim = (bounds: Bounds): Vec => [0, bounds.height * 0.45, 0];
-export const lampSides = (lamp: Pick<Lamp, "shape" | "size">): { x: number; y: number; round: boolean } => {
+const lampSides = (lamp: Pick<Lamp, "shape" | "size">): { x: number; y: number; round: boolean } => {
   const half = lamp.size / 2 / unit;
   if (lamp.shape === "softbox") return { x: half, y: half * 0.74, round: false };
   if (lamp.shape === "strip") return { x: half * 0.2, y: half, round: false };
@@ -154,21 +154,6 @@ export function seen({ fill, behind }: Room, [, y, z]: Vec): Rgb {
   const paper = smooth(-0.1, 0.45, -z) * smooth(0.98, 0.6, y);
   const ceiling = fill * (0.7 + 0.45 * y);
   return add(times([1, 1, 1], ceiling * (1 - 0.65 * paper)), times(behind, 0.45 * paper));
-}
-
-/** Light on the table in the middle of the set, far from any shadow. */
-export function onTable(set: StageSet, bounds: Bounds, point: Vec = [0, 0, 0]): Rgb {
-  const here = room(set, bounds);
-  let sum = lit(here.beams, point, [0, 1, 0]);
-  const steps = 24;
-  for (let up = 0; up < steps; up++)
-    for (let turn = 0; turn < steps; turn++) {
-      const y = (up + 0.5) / steps;
-      const r = Math.sqrt(1 - y * y);
-      const angle = ((turn + 0.5) / steps) * Math.PI * 2;
-      sum = add(sum, times(seen(here, [r * Math.sin(angle), y, r * Math.cos(angle)]), (2 * y) / (steps * steps)));
-    }
-  return filter(sum, balance(set.camera.kelvin, set.camera.exposure));
 }
 
 /**

@@ -4,7 +4,7 @@ import { longRange, type PictureKind, pictureKinds } from "@/stage/orders";
 import { clamp } from "@/stage/set";
 
 export type Output = { kind: PictureKind; long: number };
-export const outputKey = "scenestage-output";
+const outputKey = "scenestage-output";
 const first: Output = { kind: "png", long: 2400 };
 let now: Output | null = null;
 const listeners = new Set<() => void>();

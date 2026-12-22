@@ -4,20 +4,35 @@ import { type ReactNode, useEffect, useId, useRef } from "react";
 import { t } from "@/i18n";
 import "./dialogs.css";
 
+type Props = {
+  title: string;
+  onClose: () => void;
+  /** Something is being made. A click beside the sheet must not throw that away. */
+  busy?: boolean;
+  children: ReactNode;
+  className?: string;
+};
+
 /** A sheet in the middle of the screen, or at the bottom of a phone. Escape and a click beside it close it. */
-export function Dialog({ title, onClose, children, className = "" }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
+export function Dialog({ title, onClose, busy = false, children, className = "" }: Props) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const element = dialog.current;
-    if (element && !element.open) element.showModal();
+    if (!element || element.open) return;
+    element.showModal();
+    // It begins with its title, not with the way out.
+    heading.current?.focus();
   }, []);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same
-    <dialog ref={dialog} className={`dialog ${className}`} aria-labelledby={id} onClose={onClose} onClick={(event) => (event.target === dialog.current ? dialog.current.close() : undefined)}>
+    <dialog ref={dialog} className={`dialog ${className}`} aria-labelledby={id} onClose={onClose} onClick={(event) => (!busy && event.target === dialog.current ? dialog.current.close() : undefined)}>
       <div className="dialog-inner">
         <header>
-          <h2 id={id}>{title}</h2>
+          <h2 id={id} ref={heading} tabIndex={-1}>
+            {title}
+          </h2>
           <button type="button" className="icon-button" aria-label={t("Close")} onClick={() => dialog.current?.close()}>
             <X size={20} aria-hidden="true" />
           </button>

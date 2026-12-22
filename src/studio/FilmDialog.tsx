@@ -32,7 +32,7 @@ export function FilmDialog({ set, onClose, onPage }: { set: StageSet; onClose: (
     }, "The film could not be made.");
 
   return (
-    <Dialog title="Film the turn" onClose={onClose} className="dialog-turn">
+    <Dialog title="Film the turn" onClose={onClose} busy={job.share !== null} className="dialog-turn">
       <TurnPreview set={set} seconds={order.seconds} way={order.way} steps={0} running={job.share === null} />
       <div className="dialog-form">
         {able === false ? (

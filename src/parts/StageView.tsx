@@ -25,7 +25,7 @@ type Props = {
   /** The still picture. */
   children?: ReactNode;
   onStudio?: (studio: Studio) => void;
-  /** `trouble` says why it cannot be drawn, in words for the visitor. */
+  /** `trouble` says why it cannot be drawn, in words for the visitor. Whoever listens shows them; otherwise the stage does. */
   onMood?: (mood: Mood, trouble: string) => void;
 };
 
@@ -46,6 +46,11 @@ export function StageView({ scene, label, touched = false, wanted = false, alert
     <div className={`stage ${className}`} data-state={state} data-live={live || undefined}>
       {children}
       <canvas ref={canvas} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} />
+      {state === "failed" && touched && label && !onMood ? (
+        <p className="why" role="status">
+          {trouble}
+        </p>
+      ) : null}
     </div>
   );
 }

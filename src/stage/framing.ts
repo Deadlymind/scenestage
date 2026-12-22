@@ -1,7 +1,7 @@
 // Where the camera stands and what it sees. The stage counts in units of
 // 100 mm. The camera never walks around the set: the products turn on their
 // table, so that the paper is always behind them.
-import { type Camera, clamp, type Format, formats } from "./set";
+import { type Camera, type Format, formats } from "./set";
 
 export type Vec = readonly [number, number, number];
 /** The products as one upright cylinder around the middle of the turntable. */
@@ -97,28 +97,16 @@ export function project(of: View, point: Vec): { x: number; y: number; depth: nu
   return { x: ((dot(from, of.right) * of.sx) / safe + of.ox + 1) / 2, y: (1 - ((dot(from, of.up) * of.sy) / safe + of.oy)) / 2, depth };
 }
 
-/** The point of a level plane under a place in the picture, or null when that is sky. */
-export function onPlane(of: View, x: number, y: number, level = 0): Vec | null {
-  const across = (x * 2 - 1 - of.ox) / of.sx;
-  const upward = (1 - y * 2 - of.oy) / of.sy;
-  const ray = normal(plus(plus(plus([0, 0, 0], of.back, -1), of.right, across), of.up, upward));
-  const far = (level - of.eye[1]) / ray[1];
-  return Number.isFinite(far) && far > 0 ? plus(of.eye, ray, far) : null;
-}
-
 /** Pixels of a picture whose long side is given. */
 export function pixels(format: Format, long: number): { width: number; height: number } {
   const ratio = formats[format];
   return ratio >= 1 ? { width: long, height: Math.round(long / ratio) } : { width: Math.round(long * ratio), height: long };
 }
 
-/** The largest place of this shape inside a room, with a margin in pixels. */
-export function fitted(width: number, height: number, aspect: number, margin = 0): Place {
-  const roomX = Math.max(1, width - margin * 2);
-  const roomY = Math.max(1, height - margin * 2);
-  const across = Math.min(roomX, roomY * aspect);
-  const w = clamp(across / width, 0, 1);
-  const h = clamp(across / aspect / height, 0, 1);
+/** The largest place of this shape in the middle of a room. */
+export function fitted(width: number, height: number, aspect: number): Place {
+  const across = Math.min(width, height * aspect);
+  const [w, h] = [across / width, across / aspect / height];
   return { x: (1 - w) / 2, y: (1 - h) / 2, width: w, height: h };
 }
 

@@ -142,12 +142,4 @@ export class Heads {
     });
     front.dispose();
   }
-
-  dispose(): void {
-    for (const head of this.heads) this.remove(head);
-    this.heads = [];
-    this.black.dispose();
-    this.cloth.round.dispose();
-    this.cloth.square.dispose();
-  }
 }

@@ -1,9 +1,10 @@
 "use client";
 // Whatever is behind and below the products.
 import { ImagePlus } from "lucide-react";
-import { type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
 import { LookPicker } from "@/parts/LookPicker";
 import { Range } from "@/parts/range";
+import { usePicker } from "@/parts/use-picker";
 import { pictureTypes } from "@/stage/files";
 import { looks } from "@/stage/looks";
 import { backdropNames, floorNames } from "@/stage/names";
@@ -38,29 +39,18 @@ type Props = {
 
 export function PaperPanel({ set, onLook, onDark, onChange, onFloor, onPicture }: Props) {
   useLocale();
-  const field = useRef<HTMLInputElement>(null);
+  const { field, pick } = usePicker(pictureTypes, onPicture);
   const { backdrop, floor } = set;
   const range = ranges.backdrop;
-  const pick = () => field.current?.click();
   return (
     <>
       <Group title="Light and paper">
-        <LookPicker name="panel-look" value={set.look} onChange={onLook} className="gels-panel" />
+        <LookPicker name="panel-look" value={set.look} onChange={onLook} />
         <Switch name="Dark room" checked={set.room === "dark"} onChange={onDark} />
       </Group>
       <Group title="Backdrop">
         <Choice label="What is behind the products" className="choice-icons" options={kinds.map((kind) => ({ id: kind, name: backdropNames[kind], icon: <svg viewBox="0 0 24 24" width={24} height={24} aria-hidden="true">{icons[kind]}</svg> }))} value={backdrop.kind} onChange={(kind) => (kind === "picture" && !backdrop.picture ? pick() : onChange({ kind }))} />
-        <input
-          ref={field}
-          type="file"
-          hidden
-          accept={pictureTypes}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) onPicture(file);
-          }}
-        />
+        {field}
         {backdrop.kind === "paper" ? (
           <>
             <Colour name="Paper" value={backdrop.paper} swatches={papers} onChange={(paper) => onChange({ paper }, "paper")} />

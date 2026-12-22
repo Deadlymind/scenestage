@@ -1,12 +1,14 @@
 "use client";
-import { ImagePlus, X } from "lucide-react";
+import { FolderOpen, ImagePlus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { t } from "@/i18n";
-import { toast, useIntake } from "@/kit";
+import { useIntake } from "@/kit";
 import { useLook, useRoom } from "@/look";
+import { complain } from "@/parts/complain";
 import { StageView } from "@/parts/StageView";
-import { StudioLink } from "@/parts/StudioLink";
-import { files, pictureTypes } from "@/stage/files";
+import { StudioLink, useStudio } from "@/parts/StudioLink";
+import { usePicker } from "@/parts/use-picker";
+import { files, modelTypes, pictureTypes } from "@/stage/files";
 import { project, view } from "@/stage/framing";
 import { staged, wider } from "@/stage/looks";
 import { boundsOf, sizeOf } from "@/stage/measure";
@@ -27,6 +29,7 @@ export function Shapes() {
   const { room, ready } = useRoom();
   const [wrapped, setWrapped] = useState<Wrapped | null>(null);
   const [busy, setBusy] = useState(false);
+  const openStudio = useStudio();
 
   const products = useMemo<readonly Product[]>(
     () => (wrapped ? lineup.map((each) => ({ ...each, label: { ...each.label, art: "picture" as const, picture: wrapped.id, size: wrapped.sizes[each.kind] ?? 100 } })) : lineup),
@@ -57,12 +60,30 @@ export function Shapes() {
       setWrapped({ id, sizes });
       document.getElementById("shapes")?.scrollIntoView({ block: "nearest" });
     } catch (error) {
-      toast.error(t("This picture could not be opened."), { description: error instanceof Error && error.name === "StageError" ? t(error.message) : t("Save it as PNG or JPEG and try again.") });
+      complain("This picture could not be opened.", error, "Save it as PNG or JPEG and try again.");
     } finally {
       setBusy(false);
     }
   };
-  const intake = useIntake({ accept: pictureTypes, dropText: t("Drop the picture to wrap it around all six"), onFiles: ([file]) => void wrap(file) });
+  const openModel = async (file: File) => {
+    setBusy(true);
+    try {
+      const id = await files.add(file);
+      const model = files.model(id);
+      if (model) await openStudio(staged([product("model", { file: id, name: file.name.replace(/\.glb$/i, ""), shape: model.shape })], look, room, { tilt: 12, turn: 24, format: "4:5" }));
+    } catch (error) {
+      complain("This model could not be opened.", error, "Could not read this model. Check that it is an uncompressed GLB with embedded textures.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const pictures = usePicker(pictureTypes, (file) => void wrap(file));
+  const models = usePicker(modelTypes, (file) => void openModel(file));
+  const intake = useIntake({
+    accept: `${pictureTypes},${modelTypes}`,
+    dropText: t("Drop a picture to wrap it around all six, or a 3D model to open it in the studio"),
+    onFiles: ([file]) => void (/\.glb$/i.test(file.name) ? openModel(file) : wrap(file)),
+  });
 
   return (
     <section id="shapes" className="shapes" aria-labelledby="shapes-title">
@@ -72,9 +93,15 @@ export function Shapes() {
           <p>Six shapes, made from a few measurements in millimetres and shown in their true sizes to each other. Put your label on them, or open a GLB file instead.</p>
           <div className="row">
             {intake.field}
-            <button type="button" className="btn" onClick={intake.pick} disabled={busy}>
+            {pictures.field}
+            {models.field}
+            <button type="button" className="btn" onClick={pictures.pick} disabled={busy}>
               <ImagePlus size={18} aria-hidden="true" />
               Put your picture on all six
+            </button>
+            <button type="button" className="btn" onClick={models.pick} disabled={busy}>
+              <FolderOpen size={18} aria-hidden="true" />
+              Open GLB
             </button>
             {wrapped ? (
               <button type="button" className="btn btn-quiet" onClick={() => setWrapped(null)}>
