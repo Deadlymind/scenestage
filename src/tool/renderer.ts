@@ -158,7 +158,7 @@ export function studio() {
     if (!/\.glb$/i.test(file.name))
       throw new SceneError("Choose a binary glTF 2.0 file (.glb).");
     if (file.size > 60 * 1024 * 1024)
-      throw new SceneError("Choose a GLB under 60 MB.");
+      throw new SceneError("Choose a GLB file no larger than 60 MB.");
     const bytes = await file.arrayBuffer();
     checkGLB(bytes);
     const manager = new T.LoadingManager();

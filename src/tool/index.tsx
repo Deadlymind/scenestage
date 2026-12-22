@@ -306,7 +306,9 @@ export default function SceneStage() {
       <div className="intro">
         <div>
           <h1>Product studio</h1>
-          <p>Light a 3D model, frame the shot and share an interactive spin.</p>
+          <p>
+            Set the lighting, frame your 3D model and share an interactive 360° view.
+          </p>
         </div>
         <div className="tools">
           <input
@@ -560,9 +562,10 @@ export default function SceneStage() {
               </div>
             </div>
             <p className="hint">
-              Drop a GLB into the preview to use your own model. Up to 60 MB, 2
-              million triangles and embedded textures. Use uncompressed
-              geometry. Animated models are shown in their initial pose.
+              Drop a GLB file onto the preview to use your own model. Files can
+              be up to 60 MB and contain up to 2 million triangles. Embed the
+              textures and leave the geometry uncompressed. Animated models
+              appear in their starting pose.
             </p>
           </div>
         </div>
@@ -694,7 +697,7 @@ export default function SceneStage() {
             </details>
           </div>
           <div className="part">
-            <h2>Camera</h2>
+            <h2>Camera settings</h2>
             {range("angle", "Orbit", 0, 360)}
             {range("tilt", "Elevation", 0, 90)}
             {range("zoom", "Zoom", 55, 180, "%")}
@@ -761,7 +764,7 @@ export default function SceneStage() {
             </label>
             <p className="hint" translate="no">
               {t(
-                "{dimensions} {format} or an offline HTML viewer with {frames} interactive frames at {size} px on the long edge.",
+                "Save a {dimensions} {format} image or an interactive HTML viewer that works offline. Each of the {frames} frames measures {size} px on its longer side.",
                 {
                   dimensions: dimensionsLabel(w, h),
                   format: imageType,

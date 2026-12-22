@@ -97,7 +97,7 @@ const widths = new Map([
 ]);
 export function checkGLB(bytes: ArrayBuffer) {
   if (bytes.byteLength > 60 * 1024 * 1024)
-    throw new SceneError("Choose a GLB under 60 MB.");
+    throw new SceneError("Choose a GLB file no larger than 60 MB.");
   if (bytes.byteLength < 24)
     throw new SceneError("Choose a binary glTF 2.0 file (.glb).");
   const v = new DataView(bytes);
@@ -249,7 +249,7 @@ export function showcase(images: string[]) {
   return `<!doctype html><html lang="${escapeHtml(locale())}" dir="${rtl() ? "rtl" : "ltr"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${label("Product turntable")}</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#13161c;color:#eee;font:15px system-ui;display:grid;place-content:center;gap:22px;min-height:100svh}
 img{display:block;max-width:94vw;max-height:80svh;touch-action:none;cursor:grab;margin:auto;border-radius:12px}nav{display:flex;flex-wrap:wrap;max-width:94vw;align-items:center;justify-content:center;gap:12px;text-align:center;overflow-wrap:anywhere}button{border:1px solid #68707f;border-radius:25px;padding:9px 14px;background:#212832;color:white;font:inherit;cursor:pointer}input{max-width:30vw}
-</style><img draggable="false" alt="${label("Rotatable product presentation. Drag or press arrow keys.")}"><nav><button id="play" data-pause="${label("Pause")}">${label("Play")}</button><input dir="ltr" aria-label="${label("Rotation")}" type="range" min="0" value="0"><span>${label("Drag to rotate")}</span></nav>
+</style><img draggable="false" alt="${label("360° product view. Drag or use the arrow keys to rotate.")}"><nav><button id="play" data-pause="${label("Pause")}">${label("Play")}</button><input dir="ltr" aria-label="${label("Rotation")}" type="range" min="0" value="0"><span>${label("Drag to rotate")}</span></nav>
 <script>
 const frames=${JSON.stringify(images)}, img=document.querySelector("img"),slider=document.querySelector("input"),button=document.querySelector("button");
 const playLabel=button.textContent,pauseLabel=button.dataset.pause;
