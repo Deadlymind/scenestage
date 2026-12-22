@@ -30,10 +30,14 @@ export type Plan = { lamps: PlanLamp[]; products: PlanProduct[]; /** Plan units 
 
 const rounded = (value: number) => Math.round(value * 100) / 100;
 
-/** Everything on the plan, in units of its radius: the middle is 0, 0 and the camera is at the bottom. */
-export function planOf(set: StageSet): Plan {
-  const bounds = boundsOf(set);
-  const scale = 0.27 / Math.max(bounds.radius * unit, 90);
+/** Millimetres on the turntable for a movement on the plan, when the table has been turned. */
+export function onTurntable(right: number, down: number, scale: number, turn: number): { x: number; z: number } {
+  const angle = (turn * Math.PI) / 180;
+  return { x: (right * Math.cos(angle) - down * Math.sin(angle)) / scale, z: (right * Math.sin(angle) + down * Math.cos(angle)) / scale };
+}
+
+/** Everything on the plan, in units of its radius: the middle is 0, 0 and the camera is at the bottom. A given scale keeps the plan still while a product is moved. */
+export function planOf(set: StageSet, scale = 0.27 / Math.max(boundsOf(set).radius * unit, 90)): Plan {
   return {
     scale,
     lamps: set.lamps.map((lamp) => {
@@ -60,7 +64,8 @@ export function planOf(set: StageSet): Plan {
 }
 
 const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-const side = (angle: number): string => {
+/** Where a lamp stands, seen from the camera. */
+export const sideInWords = (angle: number): string => {
   const at = Math.round(full(angle));
   if (at === 0 || at === 360) return t("In front, beside the camera");
   if (at === 180) return t("Straight behind the products");
@@ -71,7 +76,7 @@ const side = (angle: number): string => {
 export function lampInWords(lamp: Lamp): string[] {
   return [
     `${t(lampNames[lamp.shape])}, ${t("{size} cm", { size: Math.round(lamp.size / 10) })}`,
-    side(lamp.angle),
+    sideInWords(lamp.angle),
     t("{distance} cm away, {height}° above the table", { distance: Math.round(lamp.distance / 10), height: Math.round(lamp.height) }),
     lamp.on ? t("{power} % power, colour {colour}", { power: Math.round(lamp.power), colour: lamp.colour.toUpperCase() }) : t("Switched off"),
   ];

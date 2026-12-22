@@ -272,7 +272,7 @@ canvas {
   cursor: not-allowed;
 }
 
-/* A picture that develops. */
+/* A picture that develops. The live one comes up over the still one, so that nothing jumps. */
 .stage {
   position: relative;
 }
@@ -282,6 +282,7 @@ canvas {
   width: 100%;
   height: 100%;
   opacity: 0;
+  transition: opacity 0.35s;
 }
 .stage[data-live] > canvas {
   opacity: 1;
@@ -292,22 +293,11 @@ canvas {
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
-.stage-trouble {
-  position: absolute;
-  z-index: 2;
-  inset-block-end: 1rem;
-  inset-inline: 1rem;
-  width: fit-content;
-  max-width: 30rem;
-  margin-inline: auto;
-  padding: 0.7rem 1rem;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 0.95rem;
-}
 
 /* The gel book. */
 .gels {
+  /* The strips bring their own colours, their marks are those of the page. */
+  --mark: var(--ink);
   display: flex;
   gap: 0.4rem;
 }
@@ -346,8 +336,58 @@ canvas {
   outline: 1.5px solid color-mix(in srgb, var(--ink) 40%, transparent);
   outline-offset: -1.5px;
 }
+.gel:has(:checked) .gel-strip {
+  outline: 3px solid var(--mark);
+  outline-offset: 2px;
+}
+.gel:has(:focus-visible) .gel-strip {
+  outline: 3px solid var(--mark);
+  outline-offset: 5px;
+}
+/* On a wide screen the strips hang from the rail. */
+@media (min-width: 900px) {
+  .hanging {
+    position: relative;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding-block-start: 1.5rem;
+  }
+  .hanging::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(50% - 1px);
+    width: 2px;
+    background: var(--mark);
+  }
+  .hanging .gel-name {
+    position: absolute;
+    inset-inline-end: calc(100% + 0.9rem);
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    color: var(--mark);
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .hanging :is(.gel:hover, .gel:has(:checked), .gel:has(:focus-visible)) .gel-name {
+    opacity: 1;
+  }
+}
+@media (max-width: 899.98px) {
+  .gels {
+    flex-wrap: wrap;
+  }
+  .gels .gel-name {
+    display: none;
+  }
+}
 
 /* The shutter. */
+.shutter-place {
+  position: relative;
+}
 .shutter {
   display: inline-grid;
   justify-items: center;
@@ -381,12 +421,23 @@ canvas {
 .shutter-disc {
   fill: var(--gel);
   transform-origin: 50% 50%;
-  transition: transform 0.12s;
+  transition: transform 0.12s, fill 0.24s;
 }
-.shutter:hover .shutter-disc {
+/* Its light is off until there is something to take a picture of. */
+.shutter[aria-disabled="true"]:not([aria-busy="true"]) {
+  color: var(--soft);
+  cursor: default;
+}
+.shutter[aria-disabled="true"]:not([aria-busy="true"]) .shutter-ring {
+  stroke: var(--line);
+}
+.shutter[aria-disabled="true"]:not([aria-busy="true"]) .shutter-disc {
+  fill: var(--hair);
+}
+.shutter:not([aria-disabled="true"]):hover .shutter-disc {
   transform: scale(1.05);
 }
-.shutter:active .shutter-disc,
+.shutter:not([aria-disabled="true"]):active .shutter-disc,
 .shutter[aria-busy="true"] .shutter-disc {
   transform: scale(0.88);
 }
@@ -397,6 +448,44 @@ canvas {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
   border-radius: 50%;
+}
+
+.shutter-cancel {
+  position: absolute;
+  inset-block-end: calc(100% + 1rem);
+  inset-inline-start: 50%;
+  min-height: 2.5rem;
+  padding: 0.4rem 1.1rem;
+  border: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  translate: -50% 0;
+  animation: late 0.2s 1s backwards;
+}
+[dir="rtl"] .shutter-cancel {
+  translate: 50% 0;
+}
+@keyframes late {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+/* The light that goes off when a picture is taken. */
+.flash {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  animation: flash 0.24s ease-out;
+}
+@keyframes flash {
+  from {
+    opacity: 0.9;
+  }
 }
 
 /* A page of text. */

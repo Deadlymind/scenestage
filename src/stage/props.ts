@@ -1,6 +1,6 @@
 // The products on the turntable: builds them, dresses them and keeps what has
 // not changed, so that turning a slider only remakes what it touches.
-import { type BufferGeometry, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D, RepeatWrapping, SRGBColorSpace } from "three";
+import { type BufferGeometry, CanvasTexture, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D, RepeatWrapping, SRGBColorSpace } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Files } from "./files";
 import { unit } from "./framing";
@@ -9,8 +9,9 @@ import { linear, type Rgb } from "./light";
 import { dress, type Shared, type Wardrobe, wardrobe } from "./materials";
 import { sizeOf } from "./measure";
 import type { Product, StageSet } from "./set";
-import { type Sheet, type Solid, solids, type Stuff } from "./shapes/products";
+import { type Solid, solids, type Stuff } from "./shapes/products";
 import { sample } from "./shapes/samples";
+import type { Sheet } from "./sheet";
 
 type Form = { pieces: Map<Stuff, BufferGeometry>; sheet: Sheet | null };
 type Prop = {
@@ -76,7 +77,11 @@ export class Props {
   private readonly forms = new Map<string, Form>();
   private readonly props = new Map<string, Prop>();
   private pages: CanvasTexture | null = null;
+  /** Throws a shadow and is not seen itself. */
+  private readonly unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: DoubleSide });
   private round = 0;
+  /** Points on the longer side of a label. */
+  private fine = 2048;
 
   constructor(
     private readonly stage: Shared,
@@ -101,9 +106,10 @@ export class Props {
     prop.group.clear();
   }
 
-  /** Puts the products of a set on the turntable. `white` undoes the camera's white balance, for glowing screens. */
-  show(set: StageSet, fonts: Fonts, white: Rgb): void {
+  /** Puts the products of a set on the turntable. `white` undoes the camera's white balance, for glowing screens. `fine` is how many points the labels get. */
+  show(set: StageSet, fonts: Fonts, white: Rgb, fine: number): void {
     this.round++;
+    this.fine = fine;
     this.table.clear();
     this.table.rotation.y = (set.camera.turn * Math.PI) / 180;
     for (const product of set.products) {
@@ -140,11 +146,11 @@ export class Props {
     prop.sheet = form.sheet;
     const { label } = product;
     if (form.sheet) {
-      const print = JSON.stringify([key, label, product.body, Boolean(this.files.picture(label.picture))]);
+      const print = JSON.stringify([key, label, product.body, Boolean(this.files.picture(label.picture)), this.fine]);
       if (print !== prop.print) {
         prop.canvas ??= document.createElement("canvas");
         const { width, height } = prop.canvas;
-        drawLabel(prop.canvas, product, form.sheet, fonts, this.files.picture(label.picture));
+        drawLabel(prop.canvas, product, form.sheet, fonts, this.files.picture(label.picture), this.fine);
         if (!prop.texture || prop.canvas.width !== width || prop.canvas.height !== height) {
           prop.texture?.dispose();
           prop.texture = new CanvasTexture(prop.canvas);
@@ -173,9 +179,10 @@ export class Props {
       );
       for (const [stuff, shape] of form.pieces) {
         if (stuff === "label" && kind === "bottle" && !shown) continue;
-        const mesh = new Mesh(shape, prop.clothes.get(stuff));
+        const hidden = stuff === "core";
+        const mesh = new Mesh(shape, hidden ? this.unseen : prop.clothes.get(stuff));
         mesh.castShadow = true;
-        mesh.receiveShadow = true;
+        mesh.receiveShadow = !hidden;
         prop.group.add(mesh);
       }
       prop.form = whole;
@@ -265,6 +272,7 @@ export class Props {
     this.props.clear();
     for (const form of this.forms.values()) for (const shape of form.pieces.values()) shape.dispose();
     this.forms.clear();
+    this.unseen.dispose();
     this.pages?.dispose();
   }
 }

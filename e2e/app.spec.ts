@@ -1,21 +1,468 @@
 // The main journeys through the studio.
-import { expect, test } from "@playwright/test";
-import { report, settle, shoot, sizes, watch } from "./site";
+import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+import { type Download, expect, type Locator, type Page, test } from "@playwright/test";
+import { withoutGraphics } from "./graphics";
+import { glb, png } from "./samples";
+import { overflow, report, settle, shoot, sizes, watch } from "./site";
 
-test("the home page develops its own picture", async ({ page }) => {
-  test.setTimeout(150_000);
+// The test computer has no graphics chip, so a picture takes a while. Only the tests that need
+// one wait for it. The others switch 3D off: they are quick, and show that the rest works without.
+test.describe.configure({ timeout: 300_000 });
+const patient = { timeout: 200_000 };
+
+/** Opens the studio and waits until the set is on the table. */
+async function enter(page: Page, address = "/editor/"): Promise<void> {
+  await page.goto(address);
+  await expect(page.locator(".studio")).toHaveAttribute("data-open", "true");
+}
+const stage = (page: Page) => page.locator(".viewfinder-stage");
+/** Moves the mouse, which wakes the stage, and waits for the finished picture. */
+async function develop(page: Page): Promise<void> {
+  await page.mouse.move(400, 300);
+  await expect(stage(page)).toHaveAttribute("data-state", "fine", patient);
+}
+const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true }).click();
+const panel = (page: Page) => page.getByRole("tabpanel");
+const field = (page: Page, name: string) => panel(page).getByRole("textbox", { name, exact: true });
+const number = (page: Page, name: string) => panel(page).getByRole("spinbutton", { name, exact: true });
+
+/** Presses something that saves a file, and gives back its name and content. */
+async function saved(page: Page, press: () => Promise<void>): Promise<{ name: string; bytes: Buffer }> {
+  const [download]: [Download, void] = await Promise.all([page.waitForEvent("download", patient), press()]);
+  return { name: download.suggestedFilename(), bytes: readFileSync(await download.path()) };
+}
+const pngSize = (bytes: Buffer) => {
+  expect(bytes.subarray(1, 4).toString()).toBe("PNG");
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+};
+/** Sets the size through the sheet above the desk, where that is not open anyway. */
+async function choose(page: Page, kind: string, size: string): Promise<void> {
+  const more = page.getByRole("button", { name: /^File type and size/ });
+  const hidden = await more.isVisible();
+  if (hidden) await more.click();
+  await page.getByRole("combobox", { name: "File type" }).selectOption({ label: kind });
+  await page.getByRole("combobox", { name: "Longest side" }).selectOption({ label: size });
+  if (hidden) await page.keyboard.press("Escape");
+}
+const shutter = (page: Page): Locator => page.getByRole("button", { name: "Take the picture" });
+
+test("wakes the studio on the home page, lights the set with the keyboard and takes it along", async ({ page }) => {
   const problems = watch(page);
   await page.setViewportSize(sizes.desktop);
   await page.goto("/");
-  await settle(page);
-  const started = Date.now();
-  const times: Record<string, number> = {};
+  // Without a graphics chip the finished picture stays until somebody reaches for a lamp.
   const picture = page.locator(".hero-picture");
-  await expect(picture).toHaveAttribute("data-state", /quick|fine/, { timeout: 90_000 });
-  times.quick = Date.now() - started;
-  await expect(picture).toHaveAttribute("data-state", "fine", { timeout: 90_000 });
-  times.fine = Date.now() - started;
+  await expect(picture).toHaveAttribute("data-state", "asleep");
+  await expect(page.getByText("Take hold of a lamp, and the studio switches on.")).toBeVisible();
+  const lamp = page.getByRole("slider", { name: "Round lamp" });
+  const started = Date.now();
+  await lamp.hover();
+  await expect(page.getByText("The lamps are warming up.")).toBeVisible();
+  await expect(picture).toHaveAttribute("data-state", "fine", patient);
+  report("engine", { "milliseconds until the first finished picture": Date.now() - started });
+  await expect(page.getByText("Drag a lamp, or turn the products.")).toBeVisible();
   await shoot(page, "home-live");
-  report("engine", times);
+
+  await lamp.focus();
+  const before = Number(await lamp.getAttribute("aria-valuenow"));
+  await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(lamp).toHaveAttribute("aria-valuenow", String(before - 18));
+  await page.getByRole("slider", { name: "Turn the products" }).focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.getByRole("radio", { name: "Plum" }).first().focus();
+  await page.keyboard.press("Space");
+  await expect(page.locator("html")).toHaveAttribute("data-look", "plum");
+  await shutter(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".print img")).toBeVisible(patient);
+  await shoot(page, "home-print");
+  const { bytes } = await saved(page, () => page.getByRole("button", { name: "Download PNG" }).click());
+  const { width, height } = pngSize(bytes);
+  expect(width).toBe(height);
+  expect(width).toBeGreaterThanOrEqual(1200);
+
+  await page.getByRole("link", { name: "Open this set in the studio" }).click();
+  await expect(page.locator(".studio")).toHaveAttribute("data-open", "true", patient);
+  await expect(page.locator("html")).toHaveAttribute("data-look", "plum");
+  await tab(page, "Camera");
+  await expect(number(page, "Orbit")).toHaveValue("15");
   expect(problems).toEqual([]);
+});
+
+test("opens with a set, changes the label, undoes it, takes the picture and finds everything again", async ({ page }) => {
+  const problems = watch(page);
+  await page.setViewportSize(sizes.desktop);
+  await enter(page);
+  await expect(stage(page)).toHaveAttribute("data-state", "asleep");
+  await develop(page);
+  await shoot(page, "studio");
+  const title = field(page, "Name");
+  const first = await title.inputValue();
+  await title.fill("Lather");
+  await title.blur();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(title).toHaveValue(first);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(title).toHaveValue("Lather");
+
+  await choose(page, "PNG", "800 px");
+  const picture = await saved(page, () => shutter(page).click());
+  expect(pngSize(picture.bytes)).toEqual({ width: 800, height: 800 });
+  expect(picture.name).toMatch(/800x800\.png$/);
+
+  await choose(page, "WebP", "1600 px");
+  await expect(page.getByText("Kept in this browser")).toBeVisible();
+  await page.waitForTimeout(900);
+  await page.reload();
+  await expect(page.locator(".studio")).toHaveAttribute("data-open", "true");
+  await page.getByRole("button", { name: "Bottle", exact: true }).first().click();
+  await expect(title).toHaveValue("Lather");
+  await expect(page.getByRole("combobox", { name: "File type" })).toHaveValue("webp");
+  expect(problems).toEqual([]);
+});
+
+test("changes the paper, and takes a picture with none at all", async ({ page }) => {
+  await page.setViewportSize(sizes.desktop);
+  await enter(page);
+  await tab(page, "Paper");
+  await panel(page).getByRole("radio", { name: "Two colours" }).check({ force: true });
+  await develop(page);
+  await shoot(page, "studio-fade");
+  await panel(page).getByRole("radio", { name: "Transparent" }).check({ force: true });
+  await choose(page, "WebP", "800 px");
+  await develop(page);
+  await shoot(page, "studio-transparent");
+  const { bytes } = await saved(page, () => page.keyboard.press("ControlOrMeta+s"));
+  expect(bytes.subarray(8, 12).toString()).toBe("WEBP");
+  // The corner of the picture has to be empty.
+  const alpha = await page.evaluate(async (data) => {
+    const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))]));
+    const canvas = document.createElement("canvas");
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    const pen = canvas.getContext("2d") as CanvasRenderingContext2D;
+    pen.drawImage(picture, 0, 0);
+    return { size: picture.width, corner: pen.getImageData(2, 2, 1, 1).data[3], middle: pen.getImageData(picture.width / 2, picture.height / 2, 1, 1).data[3] };
+  }, bytes.toString("base64"));
+  expect(alpha).toEqual({ size: 800, corner: 0, middle: 255 });
+});
+
+test("takes a model and a picture, and has both after reloading", async ({ page }) => {
+  await page.setViewportSize(sizes.desktop);
+  await enter(page);
+  const input = page.locator('input[type="file"]').first();
+  const label = png(600, 400, (x, y) => (Math.hypot(x - 300, y - 200) < 150 ? [255, 210, 40, 255] : [194, 24, 91, 255]), "label.png");
+  await input.setInputFiles(label);
+  await expect(panel(page).getByRole("radio", { name: "Picture" })).toBeChecked();
+  await expect(panel(page).locator(".label-sheet")).toBeVisible();
+  await panel(page).locator(".label-sheet").focus();
+  await page.keyboard.press("Shift+ArrowUp");
+  await expect(panel(page).getByRole("spinbutton", { name: "Down" })).toHaveValue("-10");
+  await develop(page);
+  await shoot(page, "studio-label");
+
+  await input.setInputFiles(glb());
+  await expect(panel(page).getByRole("heading", { name: "cube" })).toBeVisible();
+  await expect(panel(page)).toContainText("12 triangles");
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await expect(page.locator(".studio")).toHaveAttribute("data-open", "true");
+  await page.getByRole("button", { name: "cube", exact: true }).click();
+  await expect(panel(page)).toContainText("12 triangles", patient);
+  await page.getByRole("button", { name: "Bottle", exact: true }).first().click();
+  await expect(panel(page).getByRole("radio", { name: "Picture" })).toBeChecked();
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: sizes.phone, hasTouch: true, isMobile: true });
+  test("does the whole job", async ({ page }) => {
+    const problems = watch(page);
+    await enter(page);
+    await field(page, "Name").fill("Rinse");
+    await tab(page, "Light");
+    await page.getByRole("radio", { name: "Mint" }).check({ force: true });
+    await expect(page.locator("html")).toHaveAttribute("data-look", "mint");
+    await tab(page, "Paper");
+    await tab(page, "Camera");
+    await page.getByRole("button", { name: "Keep this angle" }).click();
+    await expect(page.locator(".angle .stage")).toHaveAttribute("data-state", "fine", patient);
+    await expect(stage(page)).toHaveAttribute("data-state", "fine", patient);
+    await shoot(page, "studio-phone-camera");
+    await page.getByRole("button", { name: /^File type and size/ }).click();
+    await page.getByRole("combobox", { name: "File type" }).selectOption({ label: "JPEG" });
+    await page.getByRole("combobox", { name: "Longest side" }).selectOption({ label: "800 px" });
+    await shoot(page, "studio-phone-output");
+    await page.keyboard.press("Escape");
+    const { bytes, name } = await saved(page, () => shutter(page).click());
+    expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+    expect(name).toMatch(/800x800\.jpg$/);
+    await page.getByRole("button", { name: /^File type and size/ }).click();
+    await page.getByRole("button", { name: "Shot list" }).click();
+    await shoot(page, "studio-phone-list");
+    expect(await overflow(page)).toEqual([]);
+    await page.getByRole("button", { name: "Close" }).first().click();
+    await page.waitForTimeout(900);
+    await page.reload();
+    await expect(page.locator(".studio")).toHaveAttribute("data-open", "true");
+    await page.getByRole("button", { name: "Bottle", exact: true }).first().click();
+    await expect(field(page, "Name")).toHaveValue("Rinse");
+    expect(problems).toEqual([]);
+  });
+});
+
+test("makes a 360° page that turns on its own", async ({ page, context }) => {
+  await page.setViewportSize(sizes.desktop);
+  await enter(page);
+  await page.getByRole("button", { name: "360° page" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "360° page" });
+  await dialog.getByRole("radio", { name: "12" }).check({ force: true });
+  await dialog.getByRole("textbox", { name: "Title" }).fill("Soap & <Fizz>");
+  await expect(dialog.locator(".turn-preview .stage")).toHaveAttribute("data-state", "fine", patient);
+  await shoot(page, "studio-page");
+  const made = await saved(page, () => dialog.getByRole("button", { name: "Make the page" }).click());
+  expect(made.name).toMatch(/\.html$/);
+  const viewer = await context.newPage();
+  const problems = watch(viewer);
+  await viewer.setContent(made.bytes.toString("utf8"));
+  await expect(viewer).toHaveTitle("Soap & <Fizz>");
+  const slider = viewer.getByRole("slider");
+  await expect(slider).toHaveAttribute("max", "11");
+  const source = await viewer.locator("img").getAttribute("src");
+  await viewer.locator("img").press("ArrowRight");
+  await expect(slider).toHaveValue("1");
+  expect(await viewer.locator("img").getAttribute("src")).not.toBe(source);
+  expect(await viewer.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(840);
+  await shoot(viewer, "viewer");
+  expect(problems).toEqual([]);
+});
+
+test("films a turn that a browser can play", async ({ page }) => {
+  test.setTimeout(480_000);
+  await page.setViewportSize(sizes.desktop);
+  await enter(page);
+  await page.getByRole("button", { name: "Film", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Film the turn" });
+  await dialog.getByRole("spinbutton", { name: "Length" }).fill("2");
+  await dialog.getByRole("radio", { name: "480 px" }).check({ force: true });
+  await dialog.getByRole("radio", { name: "24" }).check({ force: true });
+  await expect(dialog).toContainText("48 pictures of 480 × 480 px");
+  // A way out first, then the whole film.
+  const make = dialog.getByRole("button", { name: "Make the film" });
+  await make.click();
+  await expect(dialog.getByRole("progressbar")).toBeVisible();
+  await shoot(page, "studio-film");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(make).toBeEnabled(patient);
+  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 420_000 }), make.click()]);
+  expect(download.suggestedFilename()).toMatch(/480x480\.webm$/);
+  const bytes = readFileSync(await download.path());
+  expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+  const film = await page.evaluate(async (data) => {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))], { type: "video/webm" }));
+    await new Promise((resolve, reject) => {
+      video.onloadeddata = resolve;
+      video.onerror = () => reject(new Error(video.error?.message));
+    });
+    return { width: video.videoWidth, height: video.videoHeight, seconds: Math.round(video.duration * 10) / 10 };
+  }, bytes.toString("base64"));
+  expect(film).toEqual({ width: 480, height: 480, seconds: 2 });
+});
+
+test("takes a shot list into one ZIP", async ({ page }) => {
+  await page.setViewportSize(sizes.desktop);
+  await enter(page);
+  await page.locator(".viewfinder").focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.getByRole("button", { name: "Keep this angle" }).click();
+  await expect(page.getByRole("button", { name: "Angle 1", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("button", { name: "Shot list" }).click();
+  const dialog = page.getByRole("dialog", { name: "Shot list" });
+  await dialog.getByRole("textbox", { name: "Name of the angle" }).fill("From the left");
+  await dialog.getByRole("checkbox", { name: "Banner" }).uncheck();
+  for (const [index, size] of ["400", "320"].entries()) {
+    const long = dialog.getByRole("spinbutton", { name: "Longest side" }).nth(index);
+    await long.fill(size);
+    await long.blur();
+  }
+  await expect(dialog).toContainText("4 pictures in one ZIP file");
+  await shoot(page, "studio-list");
+  const { bytes, name } = await saved(page, () => dialog.getByRole("button", { name: "Take them all" }).click());
+  expect(name).toMatch(/\.zip$/);
+  const text = bytes.toString("latin1");
+  expect(bytes.readUInt16LE(bytes.length - 12)).toBe(5);
+  for (const part of ["From the left - Shop 400x400.jpg", "As it is now - Story 180x320.jpg", "Lighting plan.svg"]) expect(text).toContain(part);
+  await expect(page.getByRole("button", { name: "From the left", exact: true })).toBeVisible();
+  await expect(page.locator(".angle .stage")).toHaveAttribute("data-state", "fine", patient);
+  await expect(stage(page)).toHaveAttribute("data-state", "fine", patient);
+  await shoot(page, "studio-angle");
+});
+
+test.describe("without 3D", () => {
+  test.beforeEach(async ({ page }) => {
+    await withoutGraphics(page);
+    await page.setViewportSize(sizes.desktop);
+  });
+
+  test("the home page keeps its finished picture and says what is missing", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/");
+    await expect(page.locator(".hero-picture")).toHaveAttribute("data-state", "asleep");
+    await page.getByRole("slider", { name: "Round lamp" }).focus();
+    await expect(page.locator(".hero-hint")).toHaveText("WebGL 2 is unavailable. Turn on hardware acceleration in your browser.");
+    await expect(shutter(page)).toBeDisabled();
+    await shoot(page, "home-without-3d");
+    await page.getByRole("radio", { name: "Midnight" }).first().check({ force: true });
+    await expect(page.locator("html")).toHaveAttribute("data-look", "midnight");
+    expect(problems).toEqual([]);
+  });
+
+  test("builds, copies, moves and removes products", async ({ page }) => {
+    await enter(page);
+    const tiles = panel(page).locator(".tiles .tile:not(.tile-add)");
+    await expect(tiles).toHaveCount(3);
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await shoot(page, "studio-add");
+    await page.locator("#add-product").getByRole("button", { name: "Mug" }).click();
+    await expect(tiles).toHaveCount(4);
+    await number(page, "Height").fill("130");
+    await number(page, "Height").press("Enter");
+    await expect(panel(page).getByRole("slider", { name: "Height" })).toHaveValue("130");
+    // Nonsense is put right when the field is left.
+    await number(page, "Diameter").fill("9999");
+    await number(page, "Diameter").blur();
+    await expect(number(page, "Diameter")).toHaveValue("120");
+    await panel(page).getByRole("button", { name: "Copy" }).click();
+    await expect(tiles).toHaveCount(5);
+
+    const mug = page.getByRole("button", { name: /^Mug on the table/ }).first();
+    await mug.focus();
+    const before = await number(page, "Sideways").inputValue();
+    await page.keyboard.press("Shift+ArrowRight");
+    await expect(number(page, "Sideways")).not.toHaveValue(before);
+
+    await page.locator(".viewfinder").focus();
+    await page.keyboard.press("Delete");
+    await expect(tiles).toHaveCount(4);
+    await page.getByRole("button", { name: "Undo", exact: true }).last().click();
+    await expect(tiles).toHaveCount(5);
+  });
+
+  test("moves lamps on the plan and changes gels", async ({ page }) => {
+    await enter(page);
+    const lamp = page.getByRole("slider", { name: "Softbox 1" });
+    const box = await lamp.boundingBox();
+    if (!box) throw new Error("the lamp is not on the plan");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 120, box.y - 30, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.getByRole("tab", { name: "Light" })).toHaveAttribute("aria-selected", "true");
+    const angle = Number(await lamp.getAttribute("aria-valuenow"));
+    expect(Math.abs(angle + 58)).toBeGreaterThan(20);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(lamp).toHaveAttribute("aria-valuenow", "-58");
+    await panel(page).getByRole("button", { name: "Cyan" }).click();
+    await panel(page).getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("slider", { name: /^Softbox \d$/ })).toHaveCount(2);
+  });
+
+  test("turns with the mouse, comes closer with the wheel and stops spinning where it is", async ({ page }) => {
+    await enter(page);
+    await tab(page, "Camera");
+    const view = page.locator(".viewfinder");
+    const box = await view.boundingBox();
+    if (!box) throw new Error("no viewfinder");
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 100, y + 40, { steps: 6 });
+    await page.mouse.up();
+    await expect(number(page, "Orbit")).toHaveValue("45");
+    await expect(number(page, "Elevation")).toHaveValue("23");
+    await page.mouse.wheel(0, -300);
+    await expect.poll(async () => Number(await number(page, "Zoom").inputValue())).toBeGreaterThan(130);
+    await page.getByRole("button", { name: "Fit" }).first().click();
+    await expect(number(page, "Zoom")).toHaveValue("100");
+    await view.focus();
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await page.waitForTimeout(700);
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("button", { name: "Spin" })).toBeVisible();
+    await expect(number(page, "Orbit")).not.toHaveValue("45");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(number(page, "Orbit")).toHaveValue("45");
+    await panel(page).getByRole("button", { name: "Back" }).click();
+    await expect(number(page, "Orbit")).toHaveValue("180");
+  });
+
+  test("says what is wrong with a file", async ({ page }) => {
+    await enter(page);
+    const input = page.locator('input[type="file"]').first();
+    await input.setInputFiles({ name: "broken.glb", mimeType: "model/gltf-binary", buffer: Buffer.from("this is not a model") });
+    await expect(page.getByRole("alert")).toContainText("This model could not be opened.");
+    await shoot(page, "studio-error");
+    await input.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("this is not a picture") });
+    await expect(page.getByRole("alert").last()).toContainText("This picture could not be opened.");
+    await input.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("notes") });
+    await expect(page.getByRole("alert").last()).toContainText("notes.txt");
+  });
+
+  test("forgets everything on the privacy page", async ({ page }) => {
+    await enter(page);
+    await field(page, "Name").fill("Gone");
+    await page.waitForTimeout(1200);
+    await page.goto("/privacy/");
+    await page.getByRole("button", { name: "Clear saved work" }).click();
+    await expect(page.getByText(/are gone from this browser/)).toBeVisible();
+    await page.goto("/editor/");
+    await expect(page.locator(".studio")).toHaveAttribute("data-open", "true");
+    await expect(field(page, "Name")).not.toHaveValue("Gone");
+  });
+});
+
+// Pressed by the program and not by a hand, so the stage sleeps and shows its finished picture.
+const press = (button: Locator) => button.dispatchEvent("click");
+
+test("panels and dialogs are accessible", async ({ page }) => {
+  await page.setViewportSize(sizes.desktop);
+  const found: string[] = [];
+  const inspect = async (where: string) => {
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    for (const one of violations) if (one.impact === "serious" || one.impact === "critical") found.push(`${where}: ${one.id} ${one.nodes.slice(0, 3).map((node) => `${node.target.join(" ")} ${node.any[0]?.message ?? ""}`).join(" | ")}`);
+    for (const wide of await overflow(page)) found.push(`${where}: ${wide}`);
+    await shoot(page, `panel-${where}`);
+  };
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await enter(page);
+    for (const name of ["Products", "Light", "Paper", "Camera"]) {
+      await press(page.getByRole("tab", { name, exact: true }));
+      await inspect(`${name.toLowerCase()}-${theme}`);
+    }
+    await press(page.getByRole("button", { name: "Shot list" }));
+    await inspect(`list-${theme}`);
+  }
+  expect(found).toEqual([]);
+});
+
+test("the studio holds long words and turns around for Arabic", async ({ page }) => {
+  const found: string[] = [];
+  for (const [lang, width] of [["de", 1440], ["ar", 1440], ["de", 1024], ["en", 1024], ["en", 768], ["ar", 390], ["en", 390], ["de", 360]] as const) {
+    await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
+    await enter(page, `/editor/?lang=${lang}`);
+    await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
+    await settle(page, 700);
+    for (const name of width < 700 ? ["products", "light", "camera"] : ["products"]) {
+      await press(page.locator(`#tab-${name}`));
+      for (const wide of await overflow(page)) found.push(`${lang} ${width} ${name}: ${wide}`);
+      await shoot(page, `studio-${lang}-${width}-${name}`);
+    }
+  }
+  expect(found).toEqual([]);
 });

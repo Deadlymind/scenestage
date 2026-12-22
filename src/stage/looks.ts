@@ -26,7 +26,7 @@ export const looks: Record<LookId, Look> = {
     page: { bright: { paper: "#BFD9DB", ink: "#0E2A33", gel: "#C2185B", on: "#FFFFFF" }, dark: { paper: "#0C1518", ink: "#E6F0F1", gel: "#C2185B", on: "#FFFFFF" } },
     recipe: {
       bright: {
-        paper: "#ABCED1",
+        paper: "#AEC5CD",
         light: 58,
         fill: 24,
         kelvin: 4600,
@@ -79,7 +79,7 @@ export const looks: Record<LookId, Look> = {
     page: { bright: { paper: "#CBB7E6", ink: "#25123F", gel: "#B23408", on: "#FFFFFF" }, dark: { paper: "#130E1C", ink: "#F0EAF8", gel: "#D1470F", on: "#FFFFFF" } },
     recipe: {
       bright: {
-        paper: "#BDA5DE",
+        paper: "#BAA5D3",
         light: 62,
         fill: 26,
         kelvin: 5600,
@@ -105,7 +105,7 @@ export const looks: Record<LookId, Look> = {
     page: { bright: { paper: "#B2DCC0", ink: "#0C2E1D", gel: "#6A2CB0", on: "#FFFFFF" }, dark: { paper: "#0C1711", ink: "#E6F4EB", gel: "#8347CC", on: "#FFFFFF" } },
     recipe: {
       bright: {
-        paper: "#9CD0AD",
+        paper: "#A3CAB2",
         light: 58,
         fill: 26,
         kelvin: 5400,

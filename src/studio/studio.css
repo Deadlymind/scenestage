@@ -1,0 +1,1460 @@
+/* The workspace: the set, the desk with the shutter below it, and beside it
+   the plan of the lights with one sheet of settings. use-media.ts knows the
+   same width of 900 pixels. */
+.studio {
+  --black: #101b1f;
+  --chalk: #eef5f6;
+  --panel: 23.5rem;
+  display: grid;
+  grid-template: "set panel" minmax(0, 1fr) "desk panel" auto / minmax(0, 1fr) var(--panel);
+  height: calc(100svh - 3.75rem);
+  min-height: 36rem;
+  font-size: 1rem;
+}
+.dark .studio {
+  --black: #1d2a2f;
+}
+.icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.icon-button:hover {
+  background: var(--shade);
+}
+.icon-button:active {
+  background: var(--hair);
+}
+.icon-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* The set. */
+.studio-set {
+  grid-area: set;
+  position: relative;
+  overflow: clip;
+  background: var(--paper);
+  color: var(--ink);
+}
+.viewfinder {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.viewfinder:active {
+  cursor: grabbing;
+}
+.viewfinder:focus-visible {
+  outline-offset: -5px;
+}
+.viewfinder-stage {
+  position: absolute;
+  inset: 0;
+}
+.viewfinder > :is(.checks, .poster, .frame, .mark) {
+  position: absolute;
+  pointer-events: none;
+}
+.checks {
+  display: none;
+  background: repeating-conic-gradient(#ffffff 0 25%, #dfe4e6 0 50%) 50% 50% / 22px 22px;
+}
+.viewfinder[data-behind="none"] > .checks {
+  display: block;
+}
+/* A finished picture of the sample. It reaches out over the frame, as far as the paper is seen. */
+.poster::before {
+  content: "";
+  position: absolute;
+  inset: -3.72% -30%;
+  background: var(--still-studio, none) center / 100% 100% no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000000 14%, #000000 86%, transparent);
+}
+.viewfinder:has(.stage[data-live]) .poster {
+  visibility: hidden;
+  transition: visibility 0s 0.4s;
+}
+/* What lies outside of the photo is veiled. */
+.frame {
+  box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--paper) 46%, transparent);
+}
+.viewfinder:not([data-behind="paper"]) .frame {
+  box-shadow: 0 0 0 200vmax var(--paper);
+}
+.frame i {
+  position: absolute;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0 solid var(--ink);
+}
+.frame i:nth-child(1) {
+  inset: -2px auto auto -2px;
+  border-width: 2px 0 0 2px;
+}
+.frame i:nth-child(2) {
+  inset: -2px -2px auto auto;
+  border-width: 2px 2px 0 0;
+}
+.frame i:nth-child(3) {
+  inset: auto -2px -2px auto;
+  border-width: 0 2px 2px 0;
+}
+.frame i:nth-child(4) {
+  inset: auto auto -2px -2px;
+  border-width: 0 0 2px 2px;
+}
+/* Ticks around the chosen product, light on dark so that they show on any colour. */
+.mark {
+  --tick: 0.8rem;
+  margin: -0.5rem;
+  padding: 0.5rem;
+  background:
+    linear-gradient(#ffffff 0 0) 0 0 / var(--tick) 2px,
+    linear-gradient(#ffffff 0 0) 0 0 / 2px var(--tick),
+    linear-gradient(#ffffff 0 0) 100% 0 / var(--tick) 2px,
+    linear-gradient(#ffffff 0 0) 100% 0 / 2px var(--tick),
+    linear-gradient(#ffffff 0 0) 0 100% / var(--tick) 2px,
+    linear-gradient(#ffffff 0 0) 0 100% / 2px var(--tick),
+    linear-gradient(#ffffff 0 0) 100% 100% / var(--tick) 2px,
+    linear-gradient(#ffffff 0 0) 100% 100% / 2px var(--tick);
+  background-repeat: no-repeat;
+  box-sizing: content-box;
+  filter: drop-shadow(0 0 1px #0a1418) drop-shadow(0 0 1px #0a1418);
+}
+.viewfinder-why {
+  position: absolute;
+  inset-block-end: 1rem;
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0.4rem 0.8rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.95rem;
+}
+.viewfinder-why:empty {
+  display: none;
+}
+
+/* Gels hang from the rail, and below them the cord of the ceiling light. */
+.studio-gels {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 1.25rem;
+  display: grid;
+  justify-items: center;
+}
+.cord {
+  position: relative;
+  width: 2.75rem;
+  height: 5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.cord::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(50% - 1px);
+  width: 2px;
+  height: 3.1rem;
+  background: var(--ink);
+}
+.cord i {
+  position: absolute;
+  inset-block-start: 3.1rem;
+  inset-inline-start: calc(50% - 0.7rem);
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #ffe9a8;
+  transition: translate 0.12s;
+}
+.cord[aria-checked="false"] i {
+  background: var(--paper);
+}
+.cord:hover i {
+  translate: 0 3px;
+}
+.cord:active i {
+  translate: 0 9px;
+}
+.studio-moves {
+  position: absolute;
+  inset-block-end: 0.75rem;
+  inset-inline-end: 0.75rem;
+  display: flex;
+}
+.studio-moves .icon-button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* The desk. The shutter is always in its middle. */
+.studio-desk {
+  grid-area: desk;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.75rem, 2vw, 2rem);
+  min-height: 7.5rem;
+  padding: 0.6rem 1.25rem;
+  border-block-start: 1px solid var(--hair);
+  background: var(--paper);
+}
+.desk-left {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.desk-right {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.studio .shutter svg {
+  width: 4.6rem;
+  height: 4.6rem;
+}
+
+/* Kept angles are small prints with a white edge. */
+.angles {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  margin-inline-start: 0.6rem;
+}
+.angles ul {
+  display: flex;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.5rem 0.3rem;
+  overflow: auto clip;
+  scrollbar-width: thin;
+}
+.angles ul:empty {
+  display: none;
+}
+.angles li {
+  position: relative;
+  flex: none;
+}
+.angle {
+  display: block;
+  height: 4.25rem;
+  padding: 3px;
+  border: 0;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(8 20 26 / 0.35);
+}
+.angle .stage {
+  width: 100%;
+  height: 100%;
+  background: var(--shade);
+}
+.angle[aria-pressed="true"] {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+.angle:focus-visible {
+  outline-offset: 4px;
+}
+.angle-remove {
+  position: absolute;
+  inset-block-start: -0.35rem;
+  inset-inline-end: -0.35rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  opacity: 0;
+}
+.angles li:is(:hover, :focus-within) .angle-remove {
+  opacity: 1;
+}
+.angle-keep {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 9.5rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.8rem;
+  border: 1.5px dashed var(--line);
+  background: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: start;
+}
+.angle-keep:hover {
+  border-color: var(--ink);
+  background: var(--shade);
+}
+.angle-keep:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.angle-keep svg {
+  flex: none;
+}
+
+/* What the shutter makes. On a wide desk it lies open, elsewhere it is a sheet. */
+.output {
+  position: static;
+  display: grid;
+  gap: 0.35rem;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.desk-open {
+  display: none;
+}
+.output-picture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem 0.9rem;
+}
+.output-picture .select-field > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.output-size {
+  min-width: 7.4rem;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.output-note {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  text-align: end;
+}
+.output-more {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(4.4rem, auto);
+  justify-content: end;
+}
+.output-more > button {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.2rem;
+  max-width: 6.2rem;
+  min-height: 2.9rem;
+  padding: 0.35rem 0.45rem;
+  font-size: 0.875rem;
+  line-height: 1.15;
+}
+.output-more > button svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Beside it: the plan on black paper, and a sheet of settings with four tabs. */
+.studio-panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--sheet);
+  border-inline-start: 1px solid var(--hair);
+}
+.plan {
+  position: relative;
+  flex: none;
+  background: var(--black);
+  color: var(--chalk);
+}
+.plan > svg {
+  width: 100%;
+  height: min(18.9rem, 38svh);
+}
+.plan :focus-visible {
+  outline: 2px solid #ffd84a;
+  outline-offset: 1px;
+}
+.plan-paper {
+  cursor: pointer;
+}
+.plan-paper rect {
+  fill-opacity: 0.2;
+  stroke: var(--chalk);
+  stroke-opacity: 0.45;
+  stroke-width: 0.008;
+  transition: fill-opacity 0.15s;
+}
+.plan-paper rect[data-empty] {
+  fill: none;
+  stroke-dasharray: 0.03 0.03;
+}
+.plan-paper path {
+  fill: none;
+  stroke: var(--chalk);
+  stroke-width: 0.035;
+}
+.plan-paper:hover rect {
+  fill-opacity: 0.32;
+}
+.plan-paper[aria-pressed="true"] rect {
+  fill-opacity: 0.4;
+  stroke: #ffd84a;
+  stroke-opacity: 1;
+  stroke-width: 0.02;
+}
+.plan-beams {
+  pointer-events: none;
+}
+.plan-beams polygon {
+  mix-blend-mode: screen;
+}
+.plan-product {
+  cursor: grab;
+}
+.plan-product > * {
+  stroke: #0a1418;
+  stroke-width: 0.012;
+}
+.plan-product:hover > * {
+  stroke: var(--chalk);
+}
+.plan-product[aria-pressed="true"] > * {
+  stroke: #ffd84a;
+  stroke-width: 0.028;
+}
+.plan-lamp {
+  cursor: grab;
+}
+.plan-lamp > .plan-hold,
+.plan-side > .plan-hold {
+  fill: transparent;
+  stroke: none;
+}
+.plan-lamp path {
+  fill: var(--chalk);
+}
+.plan-lamp:not([data-on]) {
+  opacity: 0.5;
+}
+.plan-lamp text,
+.plan-side text {
+  fill: var(--chalk);
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 0.115px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.plan-lamp:is(:hover, [data-chosen]) .plan-hold {
+  stroke: #ffd84a;
+  stroke-width: 0.014;
+}
+.plan-lamp[data-chosen] .plan-hold {
+  fill: rgb(255 216 74 / 0.16);
+  stroke-width: 0.022;
+}
+:is(.plan-lamp, .plan-product, .plan-side):active {
+  cursor: grabbing;
+}
+.plan-side {
+  cursor: grab;
+}
+.plan-side > path:not(.plan-hold, .plan-ray) {
+  fill: none;
+  stroke: var(--chalk);
+  stroke-opacity: 0.5;
+  stroke-width: 0.01;
+}
+.plan-ray {
+  stroke-width: 0.022;
+}
+.plan-side rect {
+  fill: var(--chalk);
+}
+.plan-side circle {
+  stroke: #0a1418;
+  stroke-width: 0.012;
+}
+.plan-side:hover circle {
+  stroke: #ffd84a;
+  stroke-width: 0.022;
+}
+.plan-side text {
+  text-anchor: start;
+}
+.plan-camera {
+  position: absolute;
+  inset-block-end: 0.35rem;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--chalk);
+  translate: -50% 0;
+}
+.plan-camera:is(:hover, [aria-pressed="true"]) {
+  color: #ffd84a;
+}
+
+.tabs {
+  display: flex;
+  flex: none;
+  background: var(--black);
+}
+.tabs button {
+  flex: 1 1 auto;
+  min-height: 2.9rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--chalk);
+  font-weight: 500;
+}
+.tabs button:hover {
+  background: rgb(238 245 246 / 0.14);
+}
+.tabs button[aria-selected="true"] {
+  background: var(--sheet);
+  color: var(--ink);
+  font-weight: 700;
+}
+.tabs :focus-visible {
+  outline-color: #ffd84a;
+  outline-offset: -4px;
+}
+.tabs [aria-selected="true"]:focus-visible {
+  outline-color: var(--ink);
+}
+.panel {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 1.1rem 1.25rem 1.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.panel:focus-visible {
+  outline-offset: -4px;
+}
+.panel-hint {
+  padding-block: 1.1rem;
+  color: var(--soft);
+}
+.saved {
+  flex: none;
+  min-height: 1.9rem;
+  padding: 0.3rem 1.25rem;
+  border-block-start: 1px solid var(--hair);
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+/* Things to choose, as tiles. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.tile {
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  min-height: 4.9rem;
+  padding: 0.6rem 0.25rem 0.4rem;
+  border: 1.5px solid var(--hair);
+  background: none;
+  font-size: 0.875rem;
+  line-height: 1.15;
+}
+.tile > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile:hover {
+  border-color: var(--ink);
+}
+.tile[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+.tile-add {
+  border-style: dashed;
+  border-color: var(--line);
+}
+.tile:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.kind-icon {
+  fill: currentColor;
+}
+.tile-lamp {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  color: inherit;
+  font-weight: 700;
+}
+.tile-lamp b {
+  color: #ffffff;
+  font-weight: 700;
+  text-shadow: 0 0 3px #0a1418, 0 0 3px #0a1418, 0 0 1px #0a1418;
+}
+.tile[data-off] .tile-lamp {
+  background: none !important;
+}
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-block: 1.1rem -0.35rem;
+}
+.panel-title h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The controls. */
+.group {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.1rem;
+  padding-block-start: 0.9rem;
+  border-block-start: 1px solid var(--hair);
+}
+.panel > .group:first-child {
+  margin-block-start: 0;
+  padding-block-start: 0;
+  border: 0;
+}
+.fine {
+  color: var(--soft);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.range {
+  --track: linear-gradient(to right, var(--ink) calc(var(--share) * 100%), var(--line) 0);
+  display: grid;
+  grid-template-columns: 7rem minmax(3rem, 1fr) 5.1rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 1.9rem;
+}
+[dir="rtl"] .range:not([data-track]) {
+  --track: linear-gradient(to left, var(--ink) calc(var(--share) * 100%), var(--line) 0);
+}
+.range > label {
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.studio input[type="range"] {
+  appearance: none;
+  width: 100%;
+  height: 1.75rem;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+.studio input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  background: var(--track);
+}
+.studio input[type="range"]::-moz-range-track {
+  height: 3px;
+  background: var(--track);
+}
+.range[data-track] input[type="range"]::-webkit-slider-runnable-track {
+  height: 0.75rem;
+  outline: 1px solid var(--line);
+}
+.range[data-track] input[type="range"]::-moz-range-track {
+  height: 0.75rem;
+  outline: 1px solid var(--line);
+}
+.studio input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-block-start: calc((3px - 1.15rem) / 2);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.range[data-track] input[type="range"]::-webkit-slider-thumb {
+  margin-block-start: calc((0.75rem - 1.15rem) / 2);
+}
+.studio input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.studio input[type="range"]:focus-visible {
+  outline-offset: 1px;
+}
+.number {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  border-block-end: 1.5px solid var(--line);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.number:focus-within {
+  border-color: var(--ink);
+}
+.number input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 1.8rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: end;
+  appearance: textfield;
+}
+.number input::-webkit-inner-spin-button {
+  display: none;
+}
+.number > span {
+  min-width: 1.5rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.choice legend {
+  padding-block-end: 0.35rem;
+  font-size: 0.9375rem;
+}
+.choice > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5px;
+  padding: 1.5px;
+  background: var(--line);
+}
+.choice label {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  grid-auto-flow: column;
+  place-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.35rem;
+  padding: 0.3rem 0.6rem;
+  background: var(--sheet);
+  font-size: 0.9375rem;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+.choice-icons label {
+  flex-basis: 3.6rem;
+  grid-auto-flow: row;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.3rem 0.4rem;
+  font-size: 0.875rem;
+}
+.choice label:hover {
+  background: color-mix(in srgb, var(--ink) 10%, var(--sheet));
+}
+.choice label:has(:checked) {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice label:has(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.colour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+.colour > label {
+  font-size: 0.9375rem;
+}
+.colour-well {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.colour-well input[type="color"] {
+  width: 3.25rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  background: none;
+  cursor: pointer;
+}
+.colour-well input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.colour-well input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+.colour-well input[type="color"]::-moz-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+.colour-well input[type="text"] {
+  width: 5.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 0;
+  border-block-end: 1.5px solid var(--line);
+  background: none;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.swatches {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.swatches button {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  outline: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent);
+  outline-offset: -1.5px;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.swatches button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+.swatches-fade button {
+  width: 3rem;
+  height: 2.4rem;
+}
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2rem;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.switch input {
+  position: relative;
+  appearance: none;
+  flex: none;
+  width: 2.6rem;
+  height: 1.45rem;
+  margin: 0;
+  border: 2px solid var(--line);
+  border-radius: 0.75rem;
+  background: none;
+  cursor: pointer;
+}
+.switch input::before {
+  content: "";
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-start: 2px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--line);
+  transition: translate 0.12s;
+}
+.switch input:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.switch input:checked::before {
+  background: var(--paper);
+  translate: 1.15rem 0;
+}
+[dir="rtl"] .switch input:checked::before {
+  translate: -1.15rem 0;
+}
+.text-field,
+.select-field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9375rem;
+}
+.studio :is(.text-field input, .select-field select, .list-order > :is(input[type="text"], select), .list-angle > input[type="text"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.35rem;
+  padding: 0.3rem 0.6rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  font-size: 1rem;
+}
+.studio select {
+  cursor: pointer;
+}
+.studio select option {
+  background: var(--paper);
+  color: var(--ink);
+}
+.row-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.row-tools .btn {
+  flex: 1 1 auto;
+}
+.group .btn {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.9375rem;
+}
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5px;
+  padding: 1.5px;
+  background: var(--line);
+}
+.views button {
+  flex: 1 1 auto;
+  min-height: 2.35rem;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  background: var(--sheet);
+  font-size: 0.9375rem;
+}
+.views button:hover {
+  background: color-mix(in srgb, var(--ink) 10%, var(--sheet));
+}
+.views button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+
+/* The unrolled label. */
+.label-sheet {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  overflow: clip;
+  outline: 1.5px solid var(--line);
+}
+.label-sheet[data-movable] {
+  touch-action: none;
+  cursor: grab;
+}
+.label-sheet[data-movable]:active {
+  cursor: grabbing;
+}
+.label-sheet:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.label-sheet canvas {
+  width: 100%;
+  height: 100%;
+}
+/* Everything that is not in front is shaded. */
+.label-sheet i {
+  position: absolute;
+  inset-block: 0;
+  box-shadow: 0 0 0 100vmax rgb(16 27 31 / 0.34);
+  outline: 1.5px dashed #ffffff;
+  outline-offset: -1px;
+  pointer-events: none;
+}
+
+/* Sheets that open next to their button. */
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0.9rem;
+  border: 0;
+  background: var(--ink);
+  color: var(--paper);
+}
+.menu p {
+  padding-block: 0.8rem 0.4rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.menu :focus-visible {
+  outline-color: var(--paper);
+  outline-offset: -3px;
+}
+.add-shapes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(5.6rem, 1fr));
+  gap: 0.25rem;
+}
+.add-shapes button {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  min-height: 5rem;
+  padding: 0.7rem 0.4rem 0.5rem;
+  border: 0;
+  background: none;
+  font-size: 0.9375rem;
+  line-height: 1.15;
+}
+.add-shapes button:hover {
+  background: color-mix(in srgb, var(--paper) 18%, var(--ink));
+}
+.menu .btn {
+  width: 100%;
+  margin-block-start: 0.8rem;
+  border-color: color-mix(in srgb, var(--paper) 60%, var(--ink));
+  color: var(--paper);
+}
+.menu .btn:hover {
+  background: color-mix(in srgb, var(--paper) 18%, var(--ink));
+}
+
+/* Dialogs. */
+.dialog {
+  width: min(58rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100svh - 2rem);
+  padding: 0;
+  border: 0;
+  background: var(--sheet);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+.dialog::backdrop {
+  background: rgb(8 16 20 / 0.66);
+}
+.dialog-inner {
+  padding: 1.5rem;
+}
+.dialog-inner > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1.25rem;
+}
+.dialog-inner > header h2 {
+  font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
+}
+.dialog-turn .dialog-inner {
+  display: grid;
+  grid-template: "head head" auto "turn form" auto / minmax(0, 1.15fr) minmax(0, 1fr);
+  column-gap: 2rem;
+}
+.dialog-turn .dialog-inner > header {
+  grid-area: head;
+}
+.turn-preview {
+  --tall: min(30rem, 62svh);
+  grid-area: turn;
+  align-self: start;
+  justify-self: center;
+  width: min(100%, calc(var(--tall) * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  background: var(--paper);
+}
+.turn-preview .stage {
+  width: 100%;
+  height: 100%;
+}
+.dialog-form {
+  grid-area: form;
+  display: grid;
+  align-content: start;
+  gap: 1.1rem;
+}
+.dialog-form .btn-main {
+  min-height: 3.1rem;
+}
+.progress {
+  display: grid;
+  gap: 0.6rem;
+}
+.progress progress {
+  appearance: none;
+  width: 100%;
+  height: 0.5rem;
+  border: 0;
+  background: var(--hair);
+}
+.progress progress::-webkit-progress-bar {
+  background: var(--hair);
+}
+.progress progress::-webkit-progress-value {
+  background: var(--ink);
+}
+.progress progress::-moz-progress-bar {
+  background: var(--ink);
+}
+.progress p {
+  font-variant-numeric: tabular-nums;
+}
+.dialog-list {
+  width: min(72rem, calc(100vw - 2rem));
+}
+.dialog-list .dialog-inner {
+  display: grid;
+  grid-template: "head head" auto "angles orders" auto "foot foot" auto / minmax(12rem, 17rem) minmax(0, 1fr);
+  gap: 0 2.5rem;
+}
+.dialog-list .dialog-inner > header {
+  grid-area: head;
+}
+.list-angles {
+  grid-area: angles;
+}
+.list-orders {
+  grid-area: orders;
+}
+:is(.list-angles, .list-orders) legend {
+  padding-block-end: 0.5rem;
+  font-weight: 700;
+}
+.studio input[type="checkbox"]:not([role]) {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+.list-angle {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.6rem;
+  border-block-start: 1px solid var(--hair);
+}
+.list-angle label {
+  flex: 1;
+  padding-block: 0.5rem;
+  cursor: pointer;
+}
+.list-angle > input[type="text"] {
+  margin-block: 0.2rem;
+}
+.list-order {
+  display: grid;
+  grid-template-columns: auto minmax(6rem, 1fr) 5.2rem 6rem 5.8rem auto auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding-block: 0.4rem;
+  border-block-start: 1px solid var(--hair);
+}
+.list-order[data-off] > :not(:first-child) {
+  opacity: 0.62;
+}
+.list-clear {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9375rem;
+}
+.list-orders > .btn {
+  margin-block-start: 0.8rem;
+}
+.dialog-list footer {
+  grid-area: foot;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+  margin-block-start: 1.5rem;
+  padding-block-start: 1.1rem;
+  border-block-start: 4px solid var(--ink);
+}
+.dialog-list footer > p {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+.dialog-list footer > .progress {
+  flex: 1;
+  grid-template-columns: minmax(6rem, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+}
+
+@media (max-width: 1240px) {
+  .studio {
+    --panel: 21.5rem;
+  }
+  .range {
+    grid-template-columns: 6.2rem minmax(3rem, 1fr) 4.9rem;
+  }
+}
+/* Below this width the output is a sheet that opens above the desk. */
+@media (max-width: 1320px) {
+  .desk-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: auto;
+    padding-inline: 0.9rem;
+    border: 1.5px solid var(--line);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .output {
+    position: fixed;
+    inset: auto;
+    display: none;
+    gap: 1rem;
+    padding: 1.1rem;
+    background: var(--ink);
+    color: var(--paper);
+    --line: color-mix(in srgb, var(--paper) 62%, var(--ink));
+    --shade: color-mix(in srgb, var(--paper) 18%, var(--ink));
+    --hair: color-mix(in srgb, var(--paper) 30%, var(--ink));
+    --soft: color-mix(in srgb, var(--paper) 80%, var(--ink));
+  }
+  .output:popover-open {
+    display: grid;
+  }
+  .output :focus-visible {
+    outline-color: var(--paper);
+  }
+  .output-picture {
+    justify-content: flex-start;
+  }
+  .output-note {
+    text-align: start;
+  }
+  .output .btn {
+    color: var(--paper);
+  }
+}
+
+/* A phone, or a narrow window: the set on top, one sheet below it. */
+@media (max-width: 899.98px) {
+  .studio {
+    grid-template: "set" clamp(13rem, 41svh, 26rem) "panel" minmax(0, 1fr) "desk" auto / minmax(0, 1fr);
+    height: calc(100svh - 3.5rem);
+    min-height: 32rem;
+  }
+  .studio-gels,
+  .studio-panel > .plan {
+    display: none;
+  }
+  .studio-moves {
+    inset-block: 0.4rem auto;
+    inset-inline-end: 0.4rem;
+    flex-direction: column;
+  }
+  .studio-panel {
+    border: 0;
+  }
+  .tabs button {
+    min-height: 3rem;
+  }
+  .panel {
+    padding-inline: 1rem;
+  }
+  .panel > .plan {
+    margin: 0 -1rem 1rem;
+  }
+  .panel > .plan > svg {
+    height: min(17rem, 31svh);
+  }
+  .panel > .gels {
+    justify-content: space-between;
+    margin-block-end: 1.1rem;
+  }
+  .saved {
+    display: none;
+  }
+  .range {
+    grid-template-columns: 7rem minmax(4rem, 1fr) 5.2rem;
+    min-height: 2.75rem;
+  }
+  .studio input[type="range"] {
+    height: 2.75rem;
+  }
+  .studio input[type="range"]::-webkit-slider-thumb {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-block-start: calc((3px - 1.5rem) / 2);
+  }
+  .range[data-track] input[type="range"]::-webkit-slider-thumb {
+    margin-block-start: calc((0.75rem - 1.5rem) / 2);
+  }
+  .studio input[type="range"]::-moz-range-thumb {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .number input,
+  .colour-well input[type="color"],
+  .colour-well input[type="text"],
+  .choice label,
+  .views button,
+  .switch,
+  .group .btn,
+  .studio :is(.text-field input, .select-field select) {
+    min-height: 2.75rem;
+  }
+  .swatches button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .studio-desk {
+    min-height: 0;
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+  .studio .shutter svg {
+    width: 4.1rem;
+    height: 4.1rem;
+  }
+  .studio .shutter > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .desk-open {
+    padding-inline: 0.7rem;
+  }
+  .angles {
+    margin: 0 0 1rem;
+  }
+  .angle-remove {
+    opacity: 1;
+  }
+  .angle-remove::after {
+    content: "";
+    position: absolute;
+    inset: -0.6rem;
+  }
+  .output {
+    inset: auto 0 calc(5.1rem + env(safe-area-inset-bottom)) !important;
+    width: 100%;
+  }
+  .output-more {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(4.2rem, 1fr));
+    justify-content: stretch;
+  }
+  .output-more > button {
+    max-width: none;
+    min-height: 3.5rem;
+  }
+  .dialog {
+    width: 100vw;
+    max-height: 92svh;
+    margin: auto 0 0;
+  }
+  .dialog-inner {
+    padding: 1.1rem 1rem 1.25rem;
+  }
+  .dialog-turn .dialog-inner,
+  .dialog-list .dialog-inner {
+    display: block;
+  }
+  .turn-preview {
+    --tall: 34svh;
+    margin: 0 auto 1.25rem;
+  }
+  .list-orders {
+    margin-block-start: 1.5rem;
+  }
+  .list-order {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .list-order > input[type="text"] {
+    grid-column: 2 / 4;
+  }
+  .list-order > .icon-button {
+    grid-area: 1 / 4;
+  }
+  .list-order > select:first-of-type {
+    grid-column: 2;
+  }
+  .list-order > select:last-of-type {
+    grid-column: 2;
+  }
+  .dialog-list footer > p {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .dialog-list footer > .btn {
+    flex: 1;
+  }
+}

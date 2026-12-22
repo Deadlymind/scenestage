@@ -21,3 +21,18 @@ export const partNames: Record<Kind, readonly [body: string, trim: string | null
   vase: ["Paint", null],
   model: ["Paint", null],
 };
+
+/** Colour filters as they come in the sample books of the makers. */
+export const gels: readonly (readonly [colour: string, name: string])[] = [
+  ["#FFFFFF", "White"],
+  ["#FFD9A8", "Warm white"],
+  ["#D6E6FF", "Cool white"],
+  ["#FFB13D", "Amber"],
+  ["#F0641E", "Orange"],
+  ["#D21F2B", "Red"],
+  ["#C2185B", "Magenta"],
+  ["#7A35C8", "Violet"],
+  ["#1E5BB8", "Blue"],
+  ["#1FA6B8", "Cyan"],
+  ["#2F9E5B", "Green"],
+];

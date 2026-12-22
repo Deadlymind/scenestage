@@ -2,14 +2,15 @@
 import { Download, X } from "lucide-react";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
-import { fileName, readableSize, save, toast } from "@/kit";
+import { fileName, readableSize, save } from "@/kit";
 import { setLook, useLook, useRoom } from "@/look";
 import { arrow, drag } from "@/parts/drag";
 import { LookPicker } from "@/parts/LookPicker";
 import { Shutter } from "@/parts/Shutter";
-import { StageView } from "@/parts/StageView";
+import { type Mood, StageView } from "@/parts/StageView";
 import { StudioLink } from "@/parts/StudioLink";
 import { useBox } from "@/parts/use-box";
+import { useJob } from "@/parts/use-job";
 import { type Place, project, view, within } from "@/stage/framing";
 import { headAt } from "@/stage/light";
 import { staged } from "@/stage/looks";
@@ -25,6 +26,12 @@ const side = 0.94;
 type Moved = Record<number, Partial<Pick<Lamp, "angle" | "height">>>;
 type Print = { address: string; blob: Blob; width: number; height: number };
 
+/** What can be done with the set right now. */
+const hints: Record<Exclude<Mood, "failed">, string> = {
+  warming: "The lamps are warming up.",
+  asleep: "Take hold of a lamp, and the studio switches on.",
+  live: "Drag a lamp, or turn the products.",
+};
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) => void }) {
@@ -36,9 +43,14 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
   const layout = useBox(frame, stage);
   const [moved, setMoved] = useState<Moved>({});
   const [touched, setTouched] = useState(false);
+  /** A hand is close to the lamps. */
+  const [near, setNear] = useState(false);
+  const [{ mood, trouble }, setState] = useState<{ mood: Mood; trouble: string }>({ mood: "warming", trouble: "" });
+  const onMood = useCallback((mood: Mood, trouble: string) => setState({ mood, trouble }), []);
+  const hint = mood === "failed" ? trouble : hints[mood];
   const [held, setHeld] = useState<number | null>(null);
   const [studio, setStudio] = useState<Studio | null>(null);
-  const [share, setShare] = useState<number | null>(null);
+  const shot = useJob();
   const [flash, setFlash] = useState(0);
   const [print, setPrint] = useState<Print | null>(null);
 
@@ -61,7 +73,6 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
     if (lastLook.current === look) return;
     lastLook.current = look;
     setMoved({});
-    setTouched(true);
   }, [look]);
 
   const change = useCallback((index: number, next: Moved[number]) => {
@@ -76,10 +87,10 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
   useEffect(() => {
     lamps.current = set.lamps;
   }, [set]);
-  const greet = useCallback(() => {
-    if (greeted.current || !studio) return;
+  useEffect(() => {
+    if (mood !== "live" || greeted.current || !studio) return;
     greeted.current = true;
-    if (!studio.swift || calm()) return;
+    if (stop.current || !studio.swift || calm()) return;
     const from = lamps.current[1]?.angle ?? 0;
     const since = performance.now();
     const step = () => {
@@ -91,25 +102,21 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
     };
     setTouched(true);
     requestAnimationFrame(step);
-  }, [studio]);
+  }, [mood, studio]);
 
-  const shoot = async () => {
-    if (share !== null) return;
-    setShare(0);
+  const shoot = () => {
     setFlash((count) => count + 1);
-    try {
-      const { studio: open } = await import("@/stage/studio");
-      const { photo } = await import("@/stage/take");
-      const { blob, width, height } = await photo(await open(), set, "png", 1600, { onProgress: setShare });
+    void shot.run(async (watch) => {
+      const [{ studio: open }, { photo }] = await Promise.all([import("@/stage/studio"), import("@/stage/take")]);
+      const opened = await open();
+      // A slow device takes a smaller one, rather than keeping everybody waiting.
+      const long = opened.exposures(1600, 1600) < 20 ? 1200 : 1600;
+      const { blob, width, height } = await photo(opened, set, "png", long, watch);
       setPrint((before) => {
         if (before) URL.revokeObjectURL(before.address);
         return { blob, width, height, address: URL.createObjectURL(blob) };
       });
-    } catch (error) {
-      toast.error(t("The picture could not be taken."), { description: error instanceof Error && error.name === "StageError" ? t(error.message) : t("Reload the page and try again.") });
-    } finally {
-      setShare(null);
-    }
+    }, "The picture could not be taken.");
   };
   const dismiss = () => {
     if (print) URL.revokeObjectURL(print.address);
@@ -131,13 +138,14 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
         <div className="still-hero" aria-hidden="true" />
       </div>
       <div ref={stage} className="hero-stage" dir="ltr">
-        <StageView scene={scene} touched={touched} onStudio={setStudio} onFine={greet} className="hero-picture" label={t("A box, a bottle and a can on a sweep of coloured paper, lit by two lamps")} />
+        <StageView scene={scene} touched={touched} wanted={near} onStudio={setStudio} onMood={onMood} className="hero-picture" label={t("A box, a bottle and a can on a sweep of coloured paper, lit by two lamps")} />
         {place && layout ? (
           <Grips
             set={set}
             place={place}
             room={layout.room}
             held={held}
+            onNear={() => setNear(true)}
             onHold={(index) => {
               stop.current = true;
               setHeld(index);
@@ -151,10 +159,12 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
           />
         ) : null}
       </div>
-      <p className="hero-hint">Drag a lamp, or turn the products.</p>
+      <p className="hero-hint" role="status">
+        {hint}
+      </p>
       <div className="hero-desk">
-        <LookPicker name="hero-look" value={look} onChange={setLook} className="hero-gels" />
-        <Shutter share={share} onPress={() => void shoot()} />
+        <LookPicker name="hero-look" value={look} onChange={setLook} className="hanging hero-gels" />
+        <Shutter share={shot.share} waiting={mood === "warming" || mood === "failed" ? t(hint) : undefined} onPress={shoot} onCancel={shot.cancel} />
       </div>
       {flash ? <div key={flash} className="flash" aria-hidden="true" /> : null}
       <div className="hero-print" aria-live="polite">
@@ -185,13 +195,14 @@ type GripsProps = {
   place: Place;
   room: { width: number; height: number };
   held: number | null;
+  onNear: () => void;
   onHold: (index: number | null) => void;
   onLamp: (index: number, next: Moved[number]) => void;
   onTurn: (turn: number) => void;
 };
 
 /** Handles over the lamps and the products. They lie on top of the picture, where the camera sees things. */
-function Grips({ set, place, room, held, onHold, onLamp, onTurn }: GripsProps) {
+function Grips({ set, place, room, held, onNear, onHold, onLamp, onTurn }: GripsProps) {
   const bounds = boundsOf(set);
   const eye = within(view(set.camera, bounds), place);
   const spot = (point: readonly [number, number, number]) => {
@@ -235,6 +246,8 @@ function Grips({ set, place, room, held, onHold, onLamp, onTurn }: GripsProps) {
         aria-valuenow={Math.round(full(set.camera.turn)) % 360}
         aria-valuetext={`${Math.round(full(set.camera.turn)) % 360}°`}
         style={{ left: middle.x - half, top: middle.y - tall, width: half * 2, height: tall * 2 }}
+        onPointerEnter={onNear}
+        onFocus={onNear}
         onPointerDown={(event) => {
           const from = set.camera.turn;
           drag(event, { onMove: (dx) => onTurn(full(from + dx * 0.5)) });
@@ -262,7 +275,11 @@ function Grips({ set, place, room, held, onHold, onLamp, onTurn }: GripsProps) {
             aria-valuenow={Math.round(lamp.angle)}
             aria-valuetext={t("{angle}° around the products, {height}° high", { angle: Math.round(full(lamp.angle)), height: Math.round(lamp.height) })}
             style={{ left: at.x - size / 2, top: at.y - size / 2, width: size, height: size, "--gel-light": lamp.colour } as CSSProperties}
-            onFocus={() => onHold(index)}
+            onPointerEnter={onNear}
+            onFocus={() => {
+              onNear();
+              onHold(index);
+            }}
             onBlur={() => onHold(null)}
             onPointerDown={(event) => {
               const start = lamp.angle;

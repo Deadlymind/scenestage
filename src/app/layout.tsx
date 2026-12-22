@@ -7,6 +7,7 @@ import { address, name, pictures, promise } from "./about";
 import { LanguageRuntime } from "./language";
 import { Shell } from "./shell";
 import "./globals.css";
+import "./stills.css";
 
 const display = Funnel_Display({ subsets: ["latin", "latin-ext"], display: "swap", variable: "--font-display" });
 const text = Funnel_Sans({ subsets: ["latin", "latin-ext"], display: "swap", variable: "--font-text" });

@@ -3,44 +3,29 @@ import type { BufferGeometry } from "three";
 import { Box3, CatmullRomCurve3, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { handle as handleOf } from "../measure";
 import { clamp, type Kind } from "../set";
+import { bezel as bezelOf, bottleSide, mugBand, phoneCorner, type Sheet, sheetOf } from "../sheet";
 import { arc, box, curve, cutOut, lathe, outline, plate, type Point, rim, type Side } from "./geometry";
 
 /** What a part is made of. The colours come from the product. */
-export type Stuff = "body" | "trim" | "label" | "steel" | "black" | "crease" | "pages" | "glow" | "paint" | "leather" | "chrome" | "ivory" | "lens" | "signal";
+/** "core" is never seen. It fills the foot of a product, so that no light creeps in under it. */
+export type Stuff = "core" | "body" | "trim" | "label" | "steel" | "black" | "crease" | "pages" | "glow" | "paint" | "leather" | "chrome" | "ivory" | "lens" | "signal";
 export type Part = { stuff: Stuff; shape: BufferGeometry };
 
-/** The sheet that is printed and laid around a product, in millimetres. */
-export type Sheet = {
-  width: number;
-  height: number;
-  /** The part one sees from the front: left, bottom, width, height. */
-  front: readonly [number, number, number, number];
-  /** It meets itself at the back. */
-  closed: boolean;
-  /** The label has paper of its own, or is printed straight onto the product. */
-  own: boolean;
-  /** Radius of its corners. */
-  corner?: number;
-};
 export type Solid = { parts: Part[]; sheet: Sheet | null };
 type Sizes = Record<string, number>;
 
-const tau = Math.PI * 2;
-const wrapped = (radius: number, height: number, share: number, own: boolean): Sheet => {
-  const width = tau * radius;
-  const front = width * share;
-  return { width, height, front: [(width - front) / 2, 0, front, height], closed: true, own };
+/** A disc inside a round product, between two heights. */
+const disc = (radius: number, from: number, to: number): Part => ({ stuff: "core", shape: lathe([[[0, from], [radius, from]], [[radius, from], [radius, to]], [[radius, to], [0, to]]], 48) });
+/** The same for one with corners. */
+const slab = (width: number, depth: number, from: number, to: number): Part => {
+  const shape = box(width, to - from, depth, 0.2, undefined, undefined, 1);
+  shape.translate(0, (from + to) / 2, 0);
+  return { stuff: "core", shape };
 };
 
-export function bottle({ height, width, neck, shoulder, cap, band }: Sizes): Solid {
-  const r = width / 2;
-  const top = Math.min(cap, height * 0.4);
-  const thin = clamp(neck / 2, 5, r - 1);
-  const slope = shoulder / 100;
-  const end = height - top - 5;
-  const tall = Math.min((r - thin) * (0.45 + 2 * slope) + 5, end * 0.62);
-  const start = end - tall;
-  const foot = Math.min(6, r * 0.2);
+export function bottle(dims: Sizes): Solid {
+  const { height } = dims;
+  const { radius: r, top, thin, slope, end, tall, start, foot, label, lowest } = bottleSide(dims);
   const body = lathe([
     [[0, 3], [r - foot - 5, 3], [r - foot - 3, 1.2], [r - foot - 1, 0.15], [r - foot, 0]],
     arc(r - foot, foot, foot, -90, 0, 8),
@@ -56,14 +41,12 @@ export function bottle({ height, width, neck, shoulder, cap, band }: Sizes): Sol
     { stuff: "trim", shape: lathe([[[thin - 0.5, low + 0.4], [lid - 0.4, low + 0.4]], [[lid - 0.4, low + 0.4], [lid, low + 0.9]], [[lid, low + 0.9], [lid, height - 1.6]]], 288, { count: 72, depth: 0.5 }) },
     { stuff: "trim", shape: lathe([arc(lid - 1.6, height - 1.6, 1.6, 0, 90, 6), [[lid - 1.6, height], [0, height]]]) },
   ];
-  const room = start - foot - 5;
-  const tallLabel = room * (band / 100);
-  const lowest = foot + 2.5 + (room - tallLabel) / 2;
-  parts.push({ stuff: "label", shape: lathe([[[r + 0.14, lowest], [r + 0.14, lowest + tallLabel]]]) });
-  return { parts, sheet: wrapped(r, tallLabel, 0.31, true) };
+  parts.push({ stuff: "label", shape: lathe([[[r + 0.14, lowest], [r + 0.14, lowest + label]]]) }, disc(r - 1.6, foot * 0.5, foot * 0.5 + 6));
+  return { parts, sheet: sheetOf("bottle", dims) };
 }
 
-export function can({ height, width }: Sizes): Solid {
+export function can(dims: Sizes): Solid {
+  const { height, width } = dims;
   const r = width / 2;
   const h = height;
   const print = [
@@ -98,12 +81,14 @@ export function can({ height, width }: Sizes): Solid {
       { stuff: "steel", shape: tab },
       { stuff: "steel", shape: rivet },
       { stuff: "steel", shape: mouth },
+      disc(r * 0.94, 8.5, 14),
     ],
-    sheet: wrapped(r, h - 7.8, 0.31, false),
+    sheet: sheetOf("can", dims),
   };
 }
 
-export function carton({ width, height, depth }: Sizes): Solid {
+export function carton(dims: Sizes): Solid {
+  const { width, height, depth } = dims;
   const edge = Math.min(1.1, width * 0.05, height * 0.05, depth * 0.05);
   const around = 2 * (width + depth);
   const strip = (side: Side) => (x: number, y: number, z: number) => {
@@ -122,8 +107,9 @@ export function carton({ width, height, depth }: Sizes): Solid {
       { stuff: "label", shape: sides },
       { stuff: "body", shape: ends },
       { stuff: "crease", shape: flap },
+      slab(width - edge * 2.4, depth - edge * 2.4, Math.min(2.2, height * 0.1), Math.min(9, height * 0.5)),
     ],
-    sheet: { width: around, height, front: [(around - width) / 2, 0, width, height], closed: true, own: false },
+    sheet: sheetOf("box", dims),
   };
 }
 
@@ -139,11 +125,12 @@ function lean(parts: readonly Part[], degrees: number): void {
   for (const { shape } of parts) shape.translate(0, -all.min.y, -(all.min.z + all.max.z) / 2);
 }
 
-export function phone({ height, width, depth, lean: tipped }: Sizes): Solid {
-  const corner = width * 0.165;
+export function phone(dims: Sizes): Solid {
+  const { height, width, depth, lean: tipped } = dims;
+  const corner = phoneCorner(width);
   const d = depth / 2;
   const soft = Math.min(1.7, d * 0.6);
-  const bezel = Math.min(3.3, width * 0.045);
+  const bezel = bezelOf(width);
   const parts: Part[] = [
     { stuff: "trim", shape: rim(width, height, corner, [[...arc(soft, d - soft, soft, 90, 180, 6).map(([x, z]) => [x, z] as const)], [[0, d - soft], [0, soft - d]], [...arc(soft, soft - d, soft, 180, 270, 6)]]) },
     { stuff: "black", shape: plate(width - soft * 2, height - soft * 2, corner - soft, d) },
@@ -188,12 +175,13 @@ export function phone({ height, width, depth, lean: tipped }: Sizes): Solid {
     parts.push({ stuff: "trim", shape: button });
   }
   for (const { shape } of parts) shape.translate(0, height / 2, 0);
+  parts.push(slab(width - corner * 2, depth * 0.7, 1.6, 9));
   lean(parts, tipped);
-  const size = { width: width - bezel * 2, height: height - bezel * 2 };
-  return { parts, sheet: { ...size, front: [0, 0, size.width, size.height], closed: false, own: true, corner: corner - bezel } };
+  return { parts, sheet: sheetOf("phone", dims) };
 }
 
-export function book({ height, width, depth, lean: tipped }: Sizes): Solid {
+export function book(dims: Sizes): Solid {
+  const { height, width, depth, lean: tipped } = dims;
   const board = Math.min(2.6, depth * 0.24);
   const hinge = Math.min(8, width * 0.07);
   const total = width * 2 + depth;
@@ -220,11 +208,13 @@ export function book({ height, width, depth, lean: tipped }: Sizes): Solid {
   const over = 3;
   const block = box(width - board - over, height - over * 2, depth - board * 2, 0.4, [0, 2, 3], (side) => (x, y, z) => (side === 0 ? [z / 10, y / 200] : [z / 10, x / 200]));
   add("pages", block, (board - over) / 2, 0, 0);
+  parts.push(slab(width - 2.6, depth - 2.6, over + 0.4, over + 6));
   lean(parts, tipped);
-  return { parts, sheet: { width: total, height, front: [width + depth, 0, width, height], closed: false, own: false } };
+  return { parts, sheet: sheetOf("book", dims) };
 }
 
-export function mug({ height, width }: Sizes): Solid {
+export function mug(dims: Sizes): Solid {
+  const { height, width } = dims;
   const r = width / 2;
   const wall = 3.8;
   const lip = wall / 2;
@@ -250,14 +240,15 @@ export function mug({ height, width }: Sizes): Solid {
   );
   const handle = new TubeGeometry(path, 72, 4.3, 20, false);
   handle.scale(1, 1, 1.5);
-  const [from, to] = [height * 0.16, height - lip - 3];
+  const [from, to] = mugBand(height);
   const parts: Part[] = [
     { stuff: "body", shape: body },
     { stuff: "trim", shape: inside },
     { stuff: "body", shape: handle },
     { stuff: "label", shape: lathe([[[r + 0.05, from], [r + 0.05, to]]]) },
+    disc(r - 3.4, 3, 5.6),
   ];
-  return { parts, sheet: wrapped(r, to - from, 0.31, false) };
+  return { parts, sheet: sheetOf("mug", dims) };
 }
 
 export const solids: Partial<Record<Kind, (sizes: Sizes) => Solid>> = { bottle, can, box: carton, phone, book, mug };

@@ -65,6 +65,19 @@ export const shared = (): Shared => ({
 
 type GlassLook = { uGlass: IUniform<Vector4>; uGlassTint: IUniform<Vector3>; uGlassLevel: IUniform<number> };
 
+/**
+ * Reads the pictures on a product one step finer than usual. A single exposure would
+ * flicker, but they are averaged over many slightly shifted grids of pixels.
+ */
+const sharper = {
+  "#include <map_fragment>": `#ifdef USE_MAP
+  diffuseColor *= texture2D(map, vMapUv, -0.8);
+#endif`,
+  "#include <emissivemap_fragment>": `#ifdef USE_EMISSIVEMAP
+  totalEmissiveRadiance *= texture2D(emissiveMap, vEmissiveMapUv, -0.8).rgb;
+#endif`,
+};
+
 /** Gives a lit material the reflections of the studio. */
 export function dress<T extends Material>(material: T, stage: Shared, look?: GlassLook): T {
   material.onBeforeCompile = (shader) => {
@@ -72,6 +85,7 @@ export function dress<T extends Material>(material: T, stage: Shared, look?: Gla
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${studio(stage.lamps)}${look ? `#define STAGE_GLASS\n${glass}` : ""}`)
       .replace("#include <lights_fragment_end>", lightMix);
+    for (const [usual, finer] of Object.entries(sharper)) shader.fragmentShader = shader.fragmentShader.replace(usual, finer);
   };
   material.customProgramCacheKey = () => `stage-${stage.lamps}${look ? "-glass" : ""}`;
   return material;

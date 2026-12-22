@@ -340,6 +340,9 @@ export function readSet(value: unknown): StageSet | null {
   };
 }
 
+/** The set from another place. The colours stay as the light of today needs them. */
+export const seenFrom = (set: StageSet, camera: Camera): StageSet => ({ ...set, camera: { ...camera, kelvin: set.camera.kelvin, exposure: set.camera.exposure } });
+
 /** The stored files a set needs. */
 export function filesOf(set: StageSet): string[] {
   const all = [set.backdrop.picture, ...set.products.flatMap((item) => [item.file, item.label.picture])];

@@ -57,8 +57,10 @@ export type Shot = {
 const whole: Place = { x: 0, y: 0, width: 1, height: 1 };
 const near = 0.12;
 const far = 160;
-/** Side of the shadow maps in pixels. */
-const grain = 1024;
+/** How far the light from above stands away. */
+const skyAt = 20;
+/** Light may creep this far behind an edge, 1.2 millimetres, so that a surface does not shade itself. */
+const creep = 0.012;
 const pi = Math.PI;
 
 const plain = "void main() { gl_Position = vec4(position.xy, 1.0, 1.0); }";
@@ -192,6 +194,8 @@ export class Stage {
   private now: Now | null = null;
   private taken = 0;
   private skies: number[] = [];
+  /** Side of the shadow maps in pixels. */
+  private grain = 1024;
   readonly largest: number;
 
   constructor(private readonly files: Files) {
@@ -212,9 +216,8 @@ export class Stage {
     this.scene.matrixWorldAutoUpdate = true;
     this.scene.add(this.props.table, this.heads.group, this.sweep.group, this.sky, this.sky.target);
     this.sky.castShadow = true;
-    this.sky.shadow.mapSize.set(grain, grain);
-    this.sky.shadow.bias = -0.0008;
-    this.sky.shadow.normalBias = 0.02;
+    this.sky.shadow.mapSize.set(this.grain, this.grain);
+    this.sky.shadow.normalBias = 0.015;
     for (const camera of [this.camera, this.mirrorCamera]) {
       camera.matrixAutoUpdate = false;
       camera.matrixWorldAutoUpdate = false;
@@ -239,15 +242,23 @@ export class Stage {
     while (this.lamps.length < count) {
       const lamp = new SpotLight("#FFFFFF", 0, 0, 1, 1, 2);
       lamp.castShadow = true;
-      lamp.shadow.mapSize.set(grain, grain);
-      lamp.shadow.bias = -0.0004;
-      lamp.shadow.normalBias = 0.02;
-      lamp.shadow.camera.near = 0.4;
-      lamp.shadow.camera.far = 80;
+      lamp.shadow.mapSize.set(this.grain, this.grain);
+      lamp.shadow.normalBias = 0.015;
       this.lamps.push(lamp);
       this.scene.add(lamp, lamp.target);
     }
     this.shared.lamps = Math.max(1, count);
+  }
+
+  /** Smaller shadow maps are quicker to draw, which is what counts on a slow device while something moves. */
+  shadows(grain: 512 | 1024): void {
+    if (grain === this.grain) return;
+    this.grain = grain;
+    for (const { shadow } of [this.sky, ...this.lamps]) {
+      shadow.mapSize.set(grain, grain);
+      shadow.map?.dispose();
+      shadow.map = null;
+    }
   }
 
   private room(width: number, height: number, mirrored: boolean): void {
@@ -290,7 +301,7 @@ export class Stage {
 
     this.lampsFor(set.lamps.length);
     this.room(width, height, polished);
-    this.props.show(set, fonts, [1 / gain[0], 1 / gain[1], 1 / gain[2]]);
+    this.props.show(set, fonts, [1 / gain[0], 1 / gain[1], 1 / gain[2]], Math.max(width, height) > 2000 && !shot.place && this.largest >= 4096 ? 4096 : 2048);
     this.heads.group.visible = false;
     if (shot.heads) this.heads.show(set, bounds, gain);
 
@@ -345,12 +356,19 @@ export class Stage {
       lamp.penumbra = 1 - Math.acos(from.inner) / Math.acos(from.outer);
       lamp.target.position.set(...middle);
       lamp.shadow.focus = Math.min(1, Math.asin(Math.min(0.99, reach / distance)) / lamp.angle);
+      // The closer the range fits the products, the closer their shadows begin at their feet.
+      const { camera: seer } = lamp.shadow;
+      seer.near = Math.max(0.2, distance - reach - 0.1);
+      seer.far = distance + 24;
+      seer.updateProjectionMatrix();
+      lamp.shadow.bias = (-creep * seer.near * seer.far) / ((seer.far - seer.near) * from.square);
       lamp.shadow.intensity = set.floor.shadows ? 1 : 0;
       lamp.shadow.autoUpdate = from.power > 0 && set.floor.shadows;
     });
     const { camera } = this.sky.shadow;
-    Object.assign(camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.1, far: 40 });
+    Object.assign(camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: Math.max(0.1, skyAt - reach - 0.1), far: skyAt * 2 });
     camera.updateProjectionMatrix();
+    this.sky.shadow.bias = -creep / (camera.far - camera.near);
     this.sky.target.position.set(...middle);
     this.sky.shadow.autoUpdate = set.floor.shadows;
 
@@ -427,13 +445,14 @@ export class Stage {
     const now = this.now as Now;
     const middle = aim(now.bounds);
     // With few pictures each shadow has to be softer, so that the steps between them do not show.
-    const texels = grain / (2 * now.reach);
+    const texels = this.grain / (2 * now.reach);
+    const share = this.grain / 1024;
     this.lamps.forEach((lamp, at) => {
       const from = now.beams[at];
       const [u, v] = from.round ? disc([(lamps[at][0] + 1) / 2, (lamps[at][1] + 1) / 2]) : lamps[at];
       lamp.position.set(...plus(plus(from.at, from.x, u * from.halfX), from.y, v * from.halfY));
       const soft = ((2 * from.halfX) / Math.sqrt(from.square)) * texels;
-      lamp.shadow.radius = Math.min(18, Math.max(1.4, soft / (2 * Math.sqrt(total))));
+      lamp.shadow.radius = Math.min(18 * share, Math.max(1.4, soft / (2 * Math.sqrt(total))));
     });
     const few = total <= early.length;
     const way = few ? early[index] : sky;
@@ -448,12 +467,12 @@ export class Stage {
         });
       even = (now.usual * total) / Math.max(0.001, this.skies.reduce((sum, one) => sum + one, 0));
     }
-    this.sky.position.set(...plus(middle, way, 20));
+    this.sky.position.set(...plus(middle, way, skyAt));
     this.sky.color.setRGB(colour[0], colour[1], colour[2]);
     this.sky.intensity = 2 * pi * even;
     const { floor } = now.shot.set;
     this.sky.shadow.intensity = floor.shadows ? Math.min(1, 0.45 + total / 16) : 0;
-    this.sky.shadow.radius = Math.min(20, Math.max(2, 60 / Math.sqrt(total)));
+    this.sky.shadow.radius = Math.min(20, Math.max(2, 60 / Math.sqrt(total))) * share;
     this.skyLook.value.set(way[0], way[1], way[2], grey(colour) * 2 * even);
   }
 

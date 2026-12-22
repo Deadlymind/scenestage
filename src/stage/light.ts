@@ -171,20 +171,15 @@ export function onTable(set: StageSet, bounds: Bounds, point: Vec = [0, 0, 0]): 
   return filter(sum, balance(set.camera.kelvin, set.camera.exposure));
 }
 
-/** Light on the paper behind the set. */
-export function onWall(set: StageSet, bounds: Bounds, x = 0, y = 2.5): Rgb {
-  const here = room(set, bounds);
-  const lamps = lit(here.beams, [x, y, here.sweep.wall], [0, 0, 1]);
-  const extra = here.fill * 0.5 + set.backdrop.light / 100;
-  return filter(add(lamps, [extra, extra, extra]), balance(set.camera.kelvin, set.camera.exposure));
-}
-
-/** Where a lamp is drawn when the rig itself is in the picture. */
+/**
+ * Where a lamp is drawn when the rig itself is in the picture: on its true side, but always
+ * a little above the products and never out of reach, however steeply it shines.
+ */
 export function headAt(lamp: Pick<Lamp, "angle" | "height">, bounds: Bounds): Vec {
   const angle = (lamp.angle * Math.PI) / 180;
-  const height = (lamp.height * Math.PI) / 180;
-  const [, middle] = aim(bounds);
-  const reach = bounds.radius + 1.15;
-  // Lamps that shine from low down still hang above the products.
-  return [Math.sin(angle) * reach, Math.max(middle + Math.tan(Math.min(height, 1.25)) * reach * 0.8, bounds.height * 0.86), Math.cos(angle) * reach];
+  const reach = bounds.radius + 1.05;
+  const z = Math.cos(angle) * reach;
+  const above = bounds.height * (0.36 + 0.86 * Math.sin((lamp.height * Math.PI) / 180) ** 2);
+  // What hangs closer to the camera appears higher up.
+  return [Math.sin(angle) * reach, bounds.height / 2 + above * (1 - 0.13 * Math.max(0, z)), z];
 }

@@ -1,6 +1,6 @@
 // Draws the sheet that goes around a product: words set in type, or a picture.
 import type { Label, Product } from "./set";
-import type { Sheet } from "./shapes/products";
+import type { Sheet } from "./sheet";
 
 export type Fonts = { display: string; text: string };
 type Pen = CanvasRenderingContext2D;
@@ -74,7 +74,9 @@ const scaled = (pen: Pen, weight: number, family: string, tight: number) => {
   return (text: string) => wide(text) / 100;
 };
 
-const heading = { weight: 800, tight: -0.035, leading: 0.84 };
+const heading = { weight: 800, tight: -0.035 };
+/** Lines of a name stand as close as its letters allow: a "g" must not run into the dot of an "i" below it. */
+export const stepOf = (text: string): number => (/[^\u0000-\u024f\u2000-\u206f]/.test(text) ? 1.12 : /[gjpqyçşţģķļņ,;]/.test(text) ? 0.97 : 0.84);
 const small = { weight: 500, tight: 0, leading: 1.22 };
 
 function write(pen: Pen, rows: readonly string[], x: number, y: number, step: number, right: boolean): void {
@@ -89,11 +91,12 @@ function stack(pen: Pen, label: Label, fonts: Fonts, width: number, height: numb
   const edge = Math.max(3, Math.min(width, height) * 0.085);
   const room = width - edge * 2;
   const wide = scaled(pen, heading.weight, fonts.display, heading.tight);
-  const { size, rows } = fill(label.title, room, height * (label.line ? 0.56 : 0.8), heading.leading, wide);
+  const step = stepOf(label.title);
+  const { size, rows } = fill(label.title, room, height * (label.line ? 0.56 : 0.8), step, wide);
   type(pen, heading.weight, size, fonts.display, heading.tight);
   const right = fromRight.test(label.title);
   // Capitals are about 0.7 of the type size high.
-  write(pen, rows, right ? width - edge : edge, edge + size * 0.71, size * heading.leading, right);
+  write(pen, rows, right ? width - edge : edge, edge + size * 0.71, size * step, right);
   if (!label.line) return;
   const fine = Math.min(Math.max(width * 0.066, 2.6), 8);
   const measure = type(pen, small.weight, fine, fonts.text);
@@ -110,18 +113,19 @@ function tower(pen: Pen, label: Label, fonts: Fonts, width: number, height: numb
   const edge = Math.max(3, Math.min(width, height) * 0.075);
   const wide = scaled(pen, heading.weight, fonts.display, heading.tight);
   const share = label.line ? 0.7 : 0.86;
-  const { size, rows } = fill(label.title, height - edge * 2, (width - edge * 2) * share, 0.8, wide);
+  const step = stepOf(label.title);
+  const { size, rows } = fill(label.title, height - edge * 2, (width - edge * 2) * share, step, wide);
   pen.save();
   // Turned to read from the bottom to the top.
   pen.translate(0, height);
   pen.rotate(-Math.PI / 2);
   type(pen, heading.weight, size, fonts.display, heading.tight);
   const right = fromRight.test(label.title);
-  const tall = size * 0.71 + (rows.length - 1) * size * 0.8;
+  const tall = size * 0.71 + (rows.length - 1) * size * step;
   const fine = Math.min(Math.max(width * 0.072, 2.6), 8);
   const block = tall + (label.line ? fine * 1.9 : 0);
   const top = (width - block) / 2;
-  write(pen, rows, right ? height - edge : edge, top + size * 0.71, size * 0.8, right);
+  write(pen, rows, right ? height - edge : edge, top + size * 0.71, size * step, right);
   if (label.line) {
     const measure = type(pen, small.weight, fine, fonts.text);
     const other = fromRight.test(label.line);
@@ -141,16 +145,17 @@ function disc(pen: Pen, label: Label, fonts: Fonts, width: number, height: numbe
   pen.fill();
   const wide = scaled(pen, heading.weight, fonts.display, heading.tight);
   const inside = label.line && !below;
-  const { size, rows } = fill(label.title, radius * 1.62, radius * (inside ? 0.72 : 0.95), heading.leading, wide);
+  const step = stepOf(label.title);
+  const { size, rows } = fill(label.title, radius * 1.62, radius * (inside ? 0.72 : 0.95), step, wide);
   type(pen, heading.weight, size, fonts.display, heading.tight);
   pen.textAlign = "center";
   pen.direction = fromRight.test(label.title) ? "rtl" : "ltr";
-  const tall = size * 0.71 + (rows.length - 1) * size * heading.leading;
+  const tall = size * 0.71 + (rows.length - 1) * size * step;
   const fine = below ? Math.min(Math.max(width * 0.072, 2.6), 9) : Math.max(radius * 0.13, 2.2);
   pen.fillStyle = ground;
   const top = y - (tall + (inside ? fine * 2 : 0)) / 2;
   rows.forEach((row, at) => {
-    pen.fillText(row, x, top + size * 0.71 + at * size * heading.leading);
+    pen.fillText(row, x, top + size * 0.71 + at * size * step);
   });
   if (!label.line) return;
   const measure = type(pen, small.weight, fine, fonts.text);
@@ -180,8 +185,8 @@ function picture(pen: Pen, label: Label, image: Picture, sheet: Sheet): void {
 }
 
 /** Fills the canvas with the sheet of this product. */
-export function drawLabel(canvas: HTMLCanvasElement, product: Pick<Product, "label" | "body">, sheet: Sheet, fonts: Fonts, image: Picture | null): void {
-  const scale = density(sheet);
+export function drawLabel(canvas: HTMLCanvasElement, product: Pick<Product, "label" | "body">, sheet: Sheet, fonts: Fonts, image: Picture | null, most?: number): void {
+  const scale = density(sheet, most);
   const [width, height] = [Math.max(1, Math.round(sheet.width * scale)), Math.max(1, Math.round(sheet.height * scale))];
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;

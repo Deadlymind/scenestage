@@ -16,7 +16,7 @@ export function ContactSheet({ turn }: { turn: number }) {
     <section className="contact" aria-labelledby="contact-title">
       <header className="section-head">
         <h2 id="contact-title">One set, six kinds of light</h2>
-        <p>These are not photos. Your browser is taking all six right now, one after another. Mark the one you like and the whole room changes with it.</p>
+        <p>No photographer was here: these are the same three products, lit in six ways by the studio behind this page. Mark the one you like and the whole room changes with it.</p>
       </header>
       <fieldset className="film">
         <legend className="hidden">Light and paper</legend>
@@ -35,7 +35,7 @@ function Frame({ id, turn, chosen }: { id: LookId; turn: number; chosen: boolean
   return (
     <label className="film-frame" data-look={id}>
       <input type="radio" name="contact-look" value={id} checked={chosen} onChange={() => setLook(id)} aria-label={t(name)} />
-      <StageView scene={scene} goal={36} label={t("The set in the light “{name}”", { name: t(name) })}>
+      <StageView scene={scene} goal={24} touched={turn !== 0} label={t("The set in the light “{name}”", { name: t(name) })}>
         <div className="still still-look" aria-hidden="true" />
       </StageView>
       <svg className="pencil" viewBox="0 0 100 125" preserveAspectRatio="none" aria-hidden="true">

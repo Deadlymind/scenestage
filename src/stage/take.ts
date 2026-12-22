@@ -5,19 +5,13 @@ import { StageError } from "./errors";
 import { pixels } from "./framing";
 import { hex, linear, mix } from "./light";
 import { looks } from "./looks";
+import { endings, type FilmOrder, filmPixels, type Order, type PictureKind, type Shooting } from "./orders";
 import { lightingPlan } from "./plan";
-import { type Camera, type Format, formats, type StageSet } from "./set";
+import { seenFrom, type StageSet } from "./set";
 import type { Studio } from "./studio";
 import { viewer } from "./viewer";
 import type { Encoded } from "./webm";
 import type { Packed } from "./zip";
-
-export const pictureKinds = ["png", "webp", "jpeg"] as const;
-export type PictureKind = (typeof pictureKinds)[number];
-export const kindNames: Record<PictureKind, string> = { png: "PNG", webp: "WebP", jpeg: "JPEG" };
-export const endings: Record<PictureKind, string> = { png: "png", webp: "webp", jpeg: "jpg" };
-export const longSides = [800, 1600, 2400, 3200] as const;
-export const longRange = [200, 4096] as const;
 
 type Watching = { signal?: AbortSignal; onProgress?: (share: number) => void };
 
@@ -51,7 +45,6 @@ export function photo(studio: Studio, set: StageSet, kind: PictureKind, long: nu
 
 const turned = (set: StageSet, by: number): StageSet => ({ ...set, camera: { ...set.camera, turn: (((set.camera.turn + by) % 360) + 360) % 360 } });
 
-export const pageFrames = [12, 24, 36, 72] as const;
 /** The 360° page: pictures all around, in one HTML file. */
 export function page(studio: Studio, set: StageSet, frames: number, title: string, { signal, onProgress }: Watching = {}): Promise<Blob> {
   const { width, height } = pixels(set.camera.format, 840);
@@ -59,7 +52,7 @@ export function page(studio: Studio, set: StageSet, frames: number, title: strin
     const images: string[] = [];
     const canvas = document.createElement("canvas");
     for (let frame = 0; frame < frames; frame++) {
-      await studio.take({ set: turned(set, (frame * 360) / frames) }, { width, height, exposures: studio.exposures(width, height, 40, 1200), signal }, canvas);
+      await studio.take({ set: turned(set, (frame * 360) / frames) }, { width, height, exposures: studio.exposures(width, height, 40, 1200, 8), signal }, canvas);
       const { blob } = await encode(canvas, set.backdrop.kind === "none" ? "webp" : "jpeg", 0.86);
       images.push(await dataUrl(blob));
       onProgress?.((frame + 1) / frames);
@@ -83,17 +76,6 @@ function pageLook(set: StageSet): { paper: string; ink: string } {
   const paper = backdrop.kind === "paper" ? backdrop.paper : backdrop.kind === "fade" ? hex(mix(linear(backdrop.top), linear(backdrop.bottom), 0.5)) : looks[set.look].page[set.room].paper;
   const [r, g, b] = linear(paper);
   return { paper, ink: 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#10181C" : "#F2F5F6" };
-}
-
-export const filmSizes = [480, 720, 1080] as const;
-export const filmSeconds = [2, 20] as const;
-export type FilmOrder = { seconds: number; /** The short side in pixels. */ size: number; rate: 24 | 30 | 60; way: 1 | -1 };
-
-const even = (value: number) => Math.round(value / 2) * 2;
-/** Films need an even number of pixels in both directions. */
-export function filmPixels(format: Format, size: number): { width: number; height: number } {
-  const ratio = formats[format];
-  return ratio >= 1 ? { width: even(size * ratio), height: even(size) } : { width: even(size), height: even(size / ratio) };
 }
 
 type Codec = { config: VideoEncoderConfig; name: "V_VP9" | "V_VP8" };
@@ -143,7 +125,7 @@ export async function film(studio: Studio, set: StageSet, { seconds, size, rate,
       const pen = flat.getContext("2d");
       if (!pen) throw new StageError("Could not save the image. Try a smaller size.");
       for (let frame = 0; frame < total; frame++) {
-        await studio.take({ set: turned(set, (way * frame * 360) / total), aspect: width / height }, { width, height, exposures: studio.exposures(width, height, 20, 700), signal }, canvas);
+        await studio.take({ set: turned(set, (way * frame * 360) / total), aspect: width / height }, { width, height, exposures: studio.exposures(width, height, 20, 700, 5), signal }, canvas);
         pen.fillStyle = "#FFFFFF";
         pen.fillRect(0, 0, width, height);
         pen.drawImage(canvas, 0, 0);
@@ -163,10 +145,6 @@ export async function film(studio: Studio, set: StageSet, { seconds, size, rate,
   return webm({ width, height, codec: codec.name, length: (total * 1000) / rate, frames });
 }
 
-/** One kind of picture that a shot list asks for. */
-export type Order = { id: string; name: string; format: Format; long: number; kind: PictureKind; clear: boolean };
-export type Shooting = { name: string; camera: Camera };
-
 /** Every angle in every size, packed into one ZIP, with the plan of the lights if wanted. */
 export function shotList(studio: Studio, set: StageSet, shots: readonly Shooting[], orders: readonly Order[], plan: boolean, { signal, onProgress }: { signal?: AbortSignal; onProgress?: (done: number, share: number) => void } = {}): Promise<Blob> {
   return studio.hold(async () => {
@@ -176,7 +154,7 @@ export function shotList(studio: Studio, set: StageSet, shots: readonly Shooting
     for (const { name, camera } of shots)
       for (const order of orders) {
         const { width, height } = pixels(order.format, Math.min(order.long, studio.largest));
-        const scene: StageSet = { ...set, camera: { ...camera, format: order.format }, backdrop: order.clear ? { ...set.backdrop, kind: "none" } : set.backdrop };
+        const scene: StageSet = { ...seenFrom(set, { ...camera, format: order.format }), backdrop: order.clear ? { ...set.backdrop, kind: "none" } : set.backdrop };
         const canvas = await studio.take({ set: scene }, { width, height, exposures: studio.exposures(width, height, 64, 9000), signal, onProgress: (share) => onProgress?.(done, share) });
         const { blob, kind } = await encode(canvas, order.kind);
         files.push({ name: `${name} - ${order.name} ${width}x${height}.${endings[kind]}`, data: new Uint8Array(await blob.arrayBuffer()) });

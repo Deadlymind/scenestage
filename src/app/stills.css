@@ -1,0 +1,94 @@
+/* Finished pictures of the sets on the home page, for every look and for both
+   rooms. The site takes them itself, see e2e/stills.spec.ts. They are there
+   before the studio is, and stay where a device cannot draw in 3D. */
+:root,
+[data-look="arctic"] {
+  --still-hero: url("/stage/hero-arctic.webp");
+  --still-studio: none;
+  --still-shapes: none;
+  --still-turntable: url("/stage/turntable-arctic.webp");
+  --still-look: url("/stage/look-arctic.webp");
+}
+[data-look="daylight"] {
+  --still-hero: url("/stage/hero-daylight.webp");
+  --still-studio: none;
+  --still-shapes: none;
+  --still-turntable: url("/stage/turntable-daylight.webp");
+  --still-look: url("/stage/look-daylight.webp");
+}
+[data-look="plum"] {
+  --still-hero: url("/stage/hero-plum.webp");
+  --still-studio: none;
+  --still-shapes: none;
+  --still-turntable: url("/stage/turntable-plum.webp");
+  --still-look: url("/stage/look-plum.webp");
+}
+[data-look="mint"] {
+  --still-hero: url("/stage/hero-mint.webp");
+  --still-studio: none;
+  --still-shapes: none;
+  --still-turntable: url("/stage/turntable-mint.webp");
+  --still-look: url("/stage/look-mint.webp");
+}
+[data-look="midnight"] {
+  --still-hero: url("/stage/hero-midnight.webp");
+  --still-studio: none;
+  --still-shapes: none;
+  --still-turntable: url("/stage/turntable-midnight.webp");
+  --still-look: url("/stage/look-midnight.webp");
+}
+[data-look="studio"] {
+  --still-hero: url("/stage/hero-studio.webp");
+  --still-studio: none;
+  --still-shapes: none;
+  --still-turntable: url("/stage/turntable-studio.webp");
+  --still-look: url("/stage/look-studio.webp");
+}
+.dark,
+.dark [data-look="arctic"] {
+  --still-hero: url("/stage/hero-arctic-dark.webp");
+  --still-studio: none;
+  --still-shapes: none;
+  --still-turntable: none;
+  --still-look: none;
+}
+.dark[data-look="daylight"],
+.dark [data-look="daylight"] {
+  --still-hero: url("/stage/hero-daylight-dark.webp");
+  --still-studio: none;
+  --still-shapes: none;
+  --still-turntable: none;
+  --still-look: none;
+}
+.dark[data-look="plum"],
+.dark [data-look="plum"] {
+  --still-hero: none;
+  --still-studio: none;
+  --still-shapes: none;
+  --still-turntable: none;
+  --still-look: none;
+}
+.dark[data-look="mint"],
+.dark [data-look="mint"] {
+  --still-hero: none;
+  --still-studio: none;
+  --still-shapes: none;
+  --still-turntable: none;
+  --still-look: none;
+}
+.dark[data-look="midnight"],
+.dark [data-look="midnight"] {
+  --still-hero: none;
+  --still-studio: none;
+  --still-shapes: none;
+  --still-turntable: none;
+  --still-look: none;
+}
+.dark[data-look="studio"],
+.dark [data-look="studio"] {
+  --still-hero: none;
+  --still-studio: none;
+  --still-shapes: none;
+  --still-turntable: none;
+  --still-look: none;
+}

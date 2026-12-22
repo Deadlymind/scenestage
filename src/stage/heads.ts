@@ -1,6 +1,7 @@
 // The lamps as one sees them: black housing, glowing front, hanging from the
-// ceiling. They are drawn closer to the products than they light from, so that
-// the whole rig fits into a picture; the direction is always the true one.
+// ceiling. They are drawn closer to the products than they light from, and
+// steep lamps lower, so that the whole rig fits into a picture. The side they
+// hang on is always the true one.
 import { BufferGeometry, CanvasTexture, Color, CylinderGeometry, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, CircleGeometry, TorusGeometry, SRGBColorSpace, Vector2, Vector3 } from "three";
 import type { Bounds } from "./framing";
 import { aim, gel, headAt, type Rgb } from "./light";

@@ -2,17 +2,20 @@
 // Connects a canvas in the page with the studio. three.js is only fetched
 // when the canvas comes near the screen; until then a still picture stands in.
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { hasChip } from "./chip";
 import { StageError } from "./errors";
 import type { Live, LiveState, Scene, Studio } from "./studio";
 
 type Options = {
   goal?: number;
+  /** On a device that waits: any movement of the mouse or press of a key is enough to begin. */
+  alert?: boolean;
   onStudio?: (studio: Studio) => void;
 };
 type Saving = Navigator & { connection?: { saveData?: boolean } };
 export type Staged = {
-  /** "still" until the studio is asked for, "failed" when this device cannot draw it. */
-  state: "still" | "failed" | LiveState;
+  /** "still" until the studio is asked for, "asleep" when it waits for a hand, "failed" when this device cannot draw it. */
+  state: "still" | "asleep" | "failed" | LiveState;
   /** Why it failed, in words for the visitor. */
   trouble: string;
   /** Starts at once, for a visitor who touches the still picture. */
@@ -29,7 +32,11 @@ function whenIdle(work: () => void): () => void {
   return () => clearTimeout(ticket);
 }
 
-export function useLive(canvas: RefObject<HTMLCanvasElement | null>, scene: Scene | null, { goal, onStudio }: Options = {}): Staged {
+/** Who saves data, or has no graphics chip, keeps the still picture until they take hold of it. */
+const waits = () => Boolean((navigator as Saving).connection?.saveData) || !hasChip();
+const signs = ["pointermove", "pointerdown", "keydown"] as const;
+
+export function useLive(canvas: RefObject<HTMLCanvasElement | null>, scene: Scene | null, { goal, alert, onStudio }: Options = {}): Staged {
   const [state, setState] = useState<Staged["state"]>("still");
   const [trouble, setTrouble] = useState("");
   const [wanted, setWanted] = useState(false);
@@ -46,13 +53,12 @@ export function useLive(canvas: RefObject<HTMLCanvasElement | null>, scene: Scen
   const begin = useCallback(() => setWanted(true), []);
   useEffect(() => {
     const element = canvas.current;
-    // Someone who saves data gets the still picture until they touch it.
-    if (!element || (navigator as Saving).connection?.saveData) return;
+    if (!element) return;
     let cancel: () => void = () => undefined;
     const watcher = new IntersectionObserver(
       ([entry]) => {
         cancel();
-        if (entry.isIntersecting) cancel = whenIdle(() => setWanted(true));
+        if (entry.isIntersecting) cancel = whenIdle(() => (waits() ? setState((now) => (now === "still" ? "asleep" : now)) : begin()));
       },
       { rootMargin: "200px" },
     );
@@ -61,7 +67,15 @@ export function useLive(canvas: RefObject<HTMLCanvasElement | null>, scene: Scen
       cancel();
       watcher.disconnect();
     };
-  }, [canvas]);
+  }, [canvas, begin]);
+
+  useEffect(() => {
+    if (state !== "asleep" || !alert) return;
+    for (const sign of signs) window.addEventListener(sign, begin, { passive: true, once: true });
+    return () => {
+      for (const sign of signs) window.removeEventListener(sign, begin);
+    };
+  }, [state, alert, begin]);
 
   useEffect(() => {
     if (!wanted) return;

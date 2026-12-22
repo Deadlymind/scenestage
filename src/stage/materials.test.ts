@@ -14,6 +14,8 @@ it("finds its places in the shaders of three.js", () => {
   const solid = changed(dress(new MeshStandardMaterial(), stage), ShaderLib.physical);
   expect(solid).toContain("vec3 studioSeen(");
   expect(solid).toContain("reflectedLight.indirectSpecular += studioSeen(");
+  expect(solid).toContain("texture2D(map, vMapUv, -0.8)");
+  expect(solid).toContain("texture2D(emissiveMap, vEmissiveMapUv, -0.8)");
   // The names that the added lines rely on.
   for (const name of ["reflectedLight", "metalnessFactor", "clearcoatSpecularIndirect"]) expect(ShaderLib.physical.fragmentShader + solid).toContain(name);
 

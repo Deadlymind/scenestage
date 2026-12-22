@@ -1,7 +1,9 @@
 // Shares one stage between all pictures on a page. While something moves,
-// each picture is quick; as soon as it rests, it develops: more and more
-// exposures are averaged until it is smooth. How much is done at a time
-// depends on how fast this device turned out to be.
+// each picture is quick: fewer exposures, and on a slow device fewer pixels
+// and smaller shadow maps. As soon as it rests, it develops until every pixel
+// of the screen is there and smooth. Then nothing is drawn until something
+// changes. How much is done at a time depends on how fast this device is.
+import { hasChip } from "./chip";
 import { StageError } from "./errors";
 import { files } from "./files";
 import type { Place } from "./framing";
@@ -15,19 +17,29 @@ export type Scene = {
   aspect?: number;
   heads?: boolean;
 };
+/** Nothing to see yet, a first impression, or the finished picture of the set as it is now. */
 export type LiveState = "waiting" | "quick" | "fine";
+/** How a resting picture is taken: with which share of the pixels in each direction, and how many exposures. */
+type Plan = { scale: number; goal: number };
 type LiveOptions = { onState?: (state: LiveState) => void; onError?: (error: unknown) => void; goal?: number };
 
-/** Most pixels a preview may have. */
+/** Most pixels a preview may have, and on a device that has proved to be fast. */
 const most = 2_400_000;
+const mostWhenFast = 6_000_000;
 /** A preview may take this long per frame, in milliseconds. */
 const patience = 34;
+/** What one exposure costs, in millions of pixels. The shadow maps before it cost about as much as half a million. */
+const cost = (size: number) => size + 0.5;
+/** Paces, in such millions per frame, below which a device counts as slow and above which as fast. */
+const slow = 0.6;
+const quickest = 7;
 
 export class Live {
   scene: Scene | null = null;
   /** Something changed and the picture on the canvas is out of date. */
   dirty = false;
   done = false;
+  plan: Plan | null = null;
   visible = false;
   changed = 0;
   state: LiveState = "waiting";
@@ -44,7 +56,7 @@ export class Live {
     const pen = canvas.getContext("2d");
     if (!pen) throw new StageError("The 3D preview is unavailable. Reload the page to try again.");
     this.pen = pen;
-    this.goal = options.goal ?? 48;
+    this.goal = options.goal ?? 28;
     this.watcher = new IntersectionObserver(
       ([entry]) => {
         this.visible = entry.isIntersecting;
@@ -58,10 +70,11 @@ export class Live {
     this.measure();
   }
 
-  private measure(): void {
+  /** Gives the canvas as many pixels as the screen has, up to what this device can take. */
+  measure(): void {
     const { clientWidth, clientHeight } = this.canvas;
     if (!clientWidth || !clientHeight) return;
-    const sharp = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(most / (clientWidth * clientHeight)));
+    const sharp = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt((this.studio.fast ? mostWhenFast : most) / (clientWidth * clientHeight)));
     const [width, height] = [Math.round(clientWidth * sharp), Math.round(clientHeight * sharp)];
     if (this.canvas.width === width && this.canvas.height === height) return;
     // Changing the size empties a canvas, so the old picture is laid back in until the new one is there.
@@ -82,7 +95,9 @@ export class Live {
     if (!this.scene) return;
     this.dirty = true;
     this.done = false;
+    this.plan = null;
     this.changed = performance.now();
+    if (this.state === "fine") this.report("quick");
     this.studio.wake();
   }
 
@@ -132,9 +147,11 @@ export class Studio {
   private held = 0;
   private waiting = false;
   private flight: { landed: () => boolean; since: number; work: number } | null = null;
-  /** Millions of pixels this device exposes within the time of one frame. */
-  private pace = 1.2;
+  /** How much this device exposes within the time of one frame, see `cost`. */
+  private pace = hasChip() ? 1.8 : 0.1;
   private measured = false;
+  /** This device has enough strength for the finest screens. */
+  fast = false;
   /** Exposures between two looks at the clock, while a finished picture is taken. */
   private batch = 1;
 
@@ -196,7 +213,10 @@ export class Studio {
       return;
     }
     if (took > patience * 1.3) this.pace = Math.max(0.03, Math.min(this.pace, (work * patience) / took));
-    else if (work >= this.pace * 0.6) this.pace = Math.min(24, this.pace * 1.35);
+    else if (work >= this.pace * 0.6) this.pace = Math.min(32, this.pace * 1.35);
+    if (this.fast || this.pace < quickest) return;
+    this.fast = true;
+    for (const live of this.lives) live.measure();
   }
 
   private next(): Live | null {
@@ -236,36 +256,48 @@ export class Studio {
     if (!size) return;
     if (live.dirty) {
       // Quick: as many exposures as fit into a frame, or fewer pixels if not even one does.
-      const scale = Math.min(1, Math.max(0.34, Math.sqrt(this.pace / size)));
-      const count = Math.min(8, Math.max(1, Math.floor(this.pace / (size * scale * scale))));
+      const scale = Math.min(1, Math.max(0.34, Math.sqrt(Math.max(0, this.pace - cost(0)) / size)));
+      const each = cost(size * scale * scale);
+      const count = Math.min(8, Math.max(1, Math.floor(this.pace / each)));
+      this.stage.shadows(this.pace < slow ? 512 : 1024);
       if (!this.put(live, scale)) return;
       live.dirty = false;
-      this.expose(count, count, size * scale * scale);
+      this.expose(count, count, each);
       this.stage.develop(live.pen);
       live.report("quick");
       return;
     }
-    // Fine: up to four frames of work at a time, because nothing moves any more.
-    const scale = Math.min(1, Math.max(0.5, Math.sqrt((this.pace * 5) / size)));
-    const each = size * scale * scale;
-    const goal = Math.max(12, Math.min(live.goal, Math.ceil((this.pace / each) * 170)));
+    // Fine: up to four frames of work at a time, because nothing moves any more. A slow
+    // device takes a smaller picture first, and then one with every pixel of the screen.
+    live.plan ??= this.plan(live, size, Math.max(0.5, Math.sqrt(Math.max(0, this.pace * 5 - cost(0)) / size)));
+    const { scale, goal } = live.plan;
+    const each = cost(size * scale * scale);
     if (this.current?.live !== live || this.current.scale !== scale) {
       // Another size means starting again. Wait a moment, in case the hand is still moving.
-      if (this.current?.live === live && performance.now() - live.changed < 140) return;
+      if (performance.now() - live.changed < (scale === 1 && this.pace < slow ? 500 : 140)) return;
+      this.stage.shadows(1024);
       if (!this.put(live, scale)) return;
     }
     this.expose(Math.max(1, Math.min(goal - this.stage.count, Math.floor((this.pace * 1.4) / each))), goal, each);
     if (this.stage.count >= Math.min(8, goal)) this.stage.develop(live.pen);
-    if (this.stage.count >= goal) {
-      live.done = true;
-      live.report("fine");
+    if (this.stage.count < goal) return;
+    if (scale < 1) {
+      live.plan = this.plan(live, size, 1);
+      return;
     }
+    live.done = true;
+    live.report("fine");
   }
 
-  private expose(count: number, total: number, size: number): void {
+  private plan(live: Live, size: number, wanted: number): Plan {
+    const scale = wanted < 0.9 ? wanted : 1;
+    return { scale, goal: Math.max(12, Math.min(live.goal, Math.ceil((this.pace / cost(size * scale * scale)) * 170))) };
+  }
+
+  private expose(count: number, total: number, each: number): void {
     const since = performance.now();
-    for (let each = 0; each < count; each++) this.stage.expose(total);
-    this.flight = { landed: this.stage.finished(), since, work: count * size };
+    for (let done = 0; done < count; done++) this.stage.expose(total);
+    this.flight = { landed: this.stage.finished(), since, work: count * each };
   }
 
   private async landed(signal?: AbortSignal): Promise<void> {
@@ -276,14 +308,17 @@ export class Studio {
     }
   }
 
-  /** Exposures for a finished picture of this size: as many as look perfect, fewer where that would take longer than `patient` milliseconds. */
-  exposures(width: number, height: number, best = 72, patient = 15_000): number {
-    const each = ((width * height) / 1e6 / this.pace) * patience;
-    return Math.round(Math.min(best, Math.max(Math.min(best, 20), patient / each)));
+  /**
+   * Exposures for a finished picture of this size: as many as look perfect, and
+   * fewer where that would take longer than `patient` milliseconds, but at least `least`.
+   */
+  exposures(width: number, height: number, best = 72, patient = 15_000, least = 12): number {
+    const each = (cost((width * height) / 1e6) / this.pace) * patience;
+    return Math.round(Math.min(best, Math.max(least, patient / each)));
   }
   /** Whether this device draws fast enough for movements nobody asked for. */
   get swift(): boolean {
-    return this.pace > 3;
+    return this.pace > 4;
   }
   /** The longest side a picture can have on this device. */
   get largest(): number {
@@ -310,6 +345,7 @@ export class Studio {
   async take(scene: Scene, { width, height, exposures, onProgress, signal }: Taking, onto?: HTMLCanvasElement): Promise<HTMLCanvasElement> {
     await files.ready(scene.set);
     signal?.throwIfAborted();
+    this.stage.shadows(1024);
     this.stage.load({ ...scene, width, height }, this.fonts);
     if (!this.translated.has(this.stage.signature)) {
       this.translated.add(this.stage.signature);
@@ -321,6 +357,7 @@ export class Studio {
       for (let each = 0; each < this.batch && this.stage.count < exposures; each++) this.stage.expose(exposures);
       await this.landed(signal);
       const took = performance.now() - since;
+      this.learn(took, this.batch * cost(size));
       if (took < 40) this.batch = Math.min(16, this.batch * 2);
       else if (took > 160) this.batch = Math.max(1, Math.floor(this.batch / 2));
       onProgress?.(this.stage.count / exposures);
