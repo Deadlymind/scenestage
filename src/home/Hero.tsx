@@ -53,6 +53,10 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
   const shot = useJob();
   const [flash, setFlash] = useState(0);
   const [print, setPrint] = useState<Print | null>(null);
+  useEffect(() => {
+    if (!print) return;
+    return () => URL.revokeObjectURL(print.address);
+  }, [print]);
 
   const set = useMemo<StageSet>(() => {
     const lit = staged(trio, look, room, { turn: full(turn), tilt: 11, lens: 62, format: "1:1" });
@@ -112,15 +116,8 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
       // A slow device takes a smaller one, rather than keeping everybody waiting.
       const long = opened.exposures(1600, 1600) < 20 ? 1200 : 1600;
       const { blob, width, height } = await photo(opened, set, "png", long, watch);
-      setPrint((before) => {
-        if (before) URL.revokeObjectURL(before.address);
-        return { blob, width, height, address: URL.createObjectURL(blob) };
-      });
+      setPrint({ blob, width, height, address: URL.createObjectURL(blob) });
     }, "The picture could not be taken.");
-  };
-  const dismiss = () => {
-    if (print) URL.revokeObjectURL(print.address);
-    setPrint(null);
   };
 
   return (
@@ -170,7 +167,7 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
       <div className="hero-print" aria-live="polite">
         {print ? (
           <figure className="print">
-            <button type="button" className="print-close" aria-label={t("Close")} onClick={dismiss}>
+            <button type="button" className="print-close" aria-label={t("Close")} onClick={() => setPrint(null)}>
               <X size={18} aria-hidden="true" />
             </button>
             <img src={print.address} alt={t("The picture you have just taken")} width={print.width} height={print.height} />

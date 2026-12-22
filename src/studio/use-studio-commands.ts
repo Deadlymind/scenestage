@@ -23,7 +23,8 @@ type Doing = {
   undo: () => void;
   redo: () => void;
   take: () => void;
-  cancel: () => void;
+  /** Missing while the picture cannot be stopped. */
+  cancel: (() => void) | undefined;
   copyPicture: () => void;
   ask: () => void;
   add: (kind: Kind) => void;
@@ -47,7 +48,7 @@ export function useStudioCommands(on: Doing): void {
   const gone = tab === "light" ? chosen : tab === "products" ? picked : null;
   const all: Command[] = [
     { id: "take", title: "Take the picture", group: "Picture", keys: "mod+s", also: "export download save image photo", run: on.take, when: !busy },
-    { id: "cancel-picture", title: "Cancel", group: "Picture", keys: "escape", onlyKeys: true, run: on.cancel, when: busy },
+    { id: "cancel-picture", title: "Cancel", group: "Picture", keys: "escape", onlyKeys: true, run: () => on.cancel?.(), when: busy && on.cancel !== undefined },
     { id: "copy-picture", title: "Copy the picture", group: "Picture", keys: "mod+shift+c", also: "clipboard", run: on.copyPicture, when: !busy },
     { id: "film", title: "Film the turn", group: "Picture", also: "video webm turntable", run: () => on.setDialog("film") },
     { id: "page", title: "360° page", group: "Picture", also: "html viewer", run: () => on.setDialog("page") },

@@ -8,7 +8,7 @@ import { StageError } from "./errors";
 import { files } from "./files";
 import type { Place } from "./framing";
 import { type Fonts, pageFonts } from "./label";
-import { pause } from "./pause";
+import { pause, turns } from "./pause";
 import type { StageSet } from "./set";
 import { type Shot, Stage } from "./stage";
 
@@ -144,6 +144,7 @@ export class Studio {
   private current: { live: Live; scale: number } | null = null;
   private frame = 0;
   private held = 0;
+  private readonly inTurn = turns();
   private waiting = false;
   private flight: { landed: () => boolean; since: number; work: number } | null = null;
   /** How much this device exposes within the time of one frame, see `cost`. */
@@ -330,14 +331,16 @@ export class Studio {
     return Math.min(4096, this.stage.largest);
   }
 
-  /** Runs work that needs the stage to itself. The previews wait. */
+  /** Runs work that needs the stage to itself: one piece after another, while the previews wait. */
   async hold<T>(work: () => Promise<T>): Promise<T> {
     this.held++;
     try {
-      while (this.waiting) await pause(8);
-      await this.landed();
-      this.flight = null;
-      return await work();
+      return await this.inTurn(async () => {
+        while (this.waiting) await pause(8);
+        await this.landed();
+        this.flight = null;
+        return work();
+      });
     } finally {
       this.held--;
       this.current = null;

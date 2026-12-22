@@ -94,7 +94,7 @@
   font-size: 0.875rem;
 }
 
-@media (max-width: 899.98px) {
+@media (max-width: 899.98px), (max-height: 499.98px) {
   .range {
     grid-template-columns: 7rem minmax(4rem, 1fr) 5.2rem;
     min-height: 2.75rem;

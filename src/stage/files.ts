@@ -4,6 +4,7 @@
 import { readKey, removeKey, writeKey } from "@/kit";
 import { StageError } from "./errors";
 import type { Model } from "./model";
+import { turns } from "./pause";
 import { filesOf, newId, type StageSet } from "./set";
 
 type Stored = { blob: Blob; name: string };
@@ -52,7 +53,7 @@ export class Files {
   private readonly entries = new Map<string, Entry>();
   private readonly listeners = new Set<() => void>();
   /** The list of stored files is changed by one at a time. */
-  private listed: Promise<void> = Promise.resolve();
+  private readonly inTurn = turns();
   /** True once this device has refused to keep a file. */
   refused = false;
 
@@ -83,12 +84,6 @@ export class Files {
       this.refused = true;
     }
     return id;
-  }
-
-  private inTurn(work: () => Promise<void>): Promise<void> {
-    const done = this.listed.then(work);
-    this.listed = done.catch(() => undefined);
-    return done;
   }
 
   private async open(id: string): Promise<void> {

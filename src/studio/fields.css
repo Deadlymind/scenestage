@@ -285,7 +285,7 @@
   }
 }
 
-@media (max-width: 899.98px) {
+@media (max-width: 899.98px), (max-height: 499.98px) {
   .colour-well input[type="color"],
   .colour-well input[type="text"],
   .choice label,

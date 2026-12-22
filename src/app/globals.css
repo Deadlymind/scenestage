@@ -369,8 +369,8 @@ canvas {
   outline: 3px solid var(--mark);
   outline-offset: 5px;
 }
-/* On a wide screen the strips hang from the rail. A name comes out when a strip is touched. */
-@media (min-width: 900px) {
+/* On a large screen the strips hang from the rail. A name comes out when a strip is touched. */
+@media (min-width: 900px) and (min-height: 500px) {
   .hanging {
     position: relative;
     flex-direction: column;
@@ -404,7 +404,18 @@ canvas {
     opacity: 1;
   }
 }
-@media (max-width: 899.98px) {
+/* In a low window they are smaller, so that all six find room. */
+@media (min-width: 900px) and (min-height: 500px) and (max-height: 679.98px) {
+  .hanging {
+    gap: 0.3rem;
+    padding-block-start: 1rem;
+  }
+  .hanging .gel-strip {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+@media (max-width: 899.98px), (max-height: 499.98px) {
   .gels {
     flex-wrap: wrap;
   }

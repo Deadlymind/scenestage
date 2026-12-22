@@ -125,7 +125,7 @@ test("opens with a set, changes the label, undoes it, takes the picture and find
   expect(problems).toEqual([]);
 });
 
-test("changes the paper, and takes a picture with none at all", async ({ page }) => {
+test("changes the paper, and takes a picture with none at all", async ({ page, context }) => {
   await page.setViewportSize(sizes.desktop);
   await enter(page);
   await tab(page, "Paper");
@@ -149,6 +149,18 @@ test("changes the paper, and takes a picture with none at all", async ({ page })
     return { size: picture.width, corner: pen.getImageData(2, 2, 1, 1).data[3], middle: pen.getImageData(picture.width / 2, picture.height / 2, 1, 1).data[3] };
   }, bytes.toString("base64"));
   expect(alpha).toEqual({ size: 800, corner: 0, middle: 255 });
+
+  // The clipboard always gets a PNG. Meanwhile the shutter shows how far it is.
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.keyboard.press("ControlOrMeta+Shift+c");
+  await expect(page.getByRole("button", { name: "Developing" })).toBeVisible();
+  await expect(page.getByText("Copied the picture")).toBeVisible(patient);
+  const copied = await page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read();
+    const picture = await createImageBitmap(await item.getType("image/png"));
+    return [picture.width, picture.height];
+  });
+  expect(copied).toEqual([800, 800]);
 });
 
 test("takes a model and a picture, and has both after reloading", async ({ page }) => {
@@ -503,7 +515,7 @@ test("panels and dialogs are accessible", async ({ page }) => {
 
 test("pages keep their shape on every screen and in every direction", async ({ page }) => {
   const found: string[] = [];
-  const views = [["/", "de", 1440, 900], ["/", "ar", 1440, 900], ["/", "en", 1920, 1080], ["/", "en", 1024, 768], ["/", "de", 360, 740], ["/", "ar", 390, 844], ["/", "en", 844, 390], ["/guide/", "ar", 1440, 900], ["/nowhere/", "en", 1440, 900], ["/editor/", "en", 1920, 1080], ["/editor/", "en", 1366, 768], ["/editor/", "en", 844, 390]] as const;
+  const views = [["/", "de", 1440, 900], ["/", "ar", 1440, 900], ["/", "en", 1920, 1080], ["/", "en", 1024, 768], ["/", "de", 360, 740], ["/", "ar", 390, 844], ["/guide/", "ar", 1440, 900], ["/nowhere/", "en", 1440, 900], ["/editor/", "en", 1920, 1080], ["/editor/", "en", 1366, 768]] as const;
   for (const [address, lang, width, height] of views) {
     const name = `${{ "/": "home", "/guide/": "guide", "/nowhere/": "missing", "/editor/": "studio" }[address]}-${lang}-${width}`;
     await page.setViewportSize({ width, height });
@@ -513,6 +525,39 @@ test("pages keep their shape on every screen and in every direction", async ({ p
     for (const wide of await overflow(page)) found.push(`${name}: ${wide}`);
     await shoot(page, name);
   }
+  expect(found).toEqual([]);
+});
+
+test("a low window keeps the words, the set and the shutter on one screen", async ({ page }) => {
+  const found: string[] = [];
+  const open = async (address: "/" | "/editor/", lang: string, width: number, height: number) => {
+    await page.setViewportSize({ width, height });
+    await (address === "/" ? page.goto(`/?lang=${lang}`) : enter(page, `/editor/?lang=${lang}`));
+    await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
+    await settle(page, 700);
+  };
+  for (const [address, lang, width, height] of [["/", "en", 844, 390], ["/", "ar", 932, 430], ["/", "de", 667, 375], ["/", "en", 1280, 600], ["/editor/", "en", 1280, 600], ["/editor/", "de", 667, 375], ["/editor/", "ar", 932, 430], ["/editor/", "en", 844, 390]] as const) {
+    await open(address, lang, width, height);
+    const name = `${address === "/" ? "home" : "studio"}-${lang}-${width}`;
+    for (const wide of await overflow(page)) found.push(`${name}: ${wide}`);
+    // On the home page other languages may take more room, and the page grows with them.
+    if (address === "/editor/" || lang === "en") await expect(page.locator(".shutter")).toBeInViewport({ ratio: 0.98 });
+    if (address === "/" && lang === "en") await expect(page.getByRole("link", { name: "Open this set in the studio" })).toBeInViewport({ ratio: 0.98 });
+    await shoot(page, name);
+  }
+  await press(page.locator("#tab-light"));
+  await shoot(page, "studio-low-light");
+  await press(page.locator("#tab-products"));
+  await press(page.getByRole("button", { name: "Add", exact: true }));
+  await expect(page.getByRole("button", { name: "Open GLB" })).toBeInViewport({ ratio: 0.98 });
+  await shoot(page, "studio-low-add");
+  await page.keyboard.press("Escape");
+  await press(page.locator(".desk-open"));
+  await expect(page.getByRole("button", { name: "Shot list" })).toBeInViewport({ ratio: 0.98 });
+  await shoot(page, "studio-low-output");
+  await press(page.getByRole("button", { name: "Film" }));
+  await expect(page.getByRole("dialog", { name: "Film" })).toBeVisible();
+  await shoot(page, "studio-low-film");
   expect(found).toEqual([]);
 });
 

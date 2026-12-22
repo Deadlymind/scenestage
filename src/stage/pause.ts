@@ -16,3 +16,14 @@ export const pause = (time = 0) =>
     };
     port2.postMessage(null);
   });
+
+/** Lets pieces of work have something to themselves, one after another. */
+export function turns(): <T>(work: () => Promise<T>) => Promise<T> {
+  let last: Promise<unknown> = Promise.resolve();
+  return (work) => {
+    const done = last.then(work);
+    // The next one has its turn even when this one goes wrong.
+    last = done.catch(() => undefined);
+    return done;
+  };
+}

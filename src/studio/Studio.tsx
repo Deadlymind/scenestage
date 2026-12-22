@@ -62,6 +62,7 @@ export function Studio() {
   /** Why there is no live picture yet, or never will be. */
   const why = mood === "warming" ? "The lamps are warming up." : trouble;
   const shot = useJob();
+  const [copying, setCopying] = useState(false);
   const [flash, setFlash] = useState(0);
   const met = useCallback((engine: Engine) => setLargest(engine.largest), []);
 
@@ -149,7 +150,17 @@ export function Studio() {
       if (kind !== output.kind) toast(t("Your browser saved a PNG because the selected format is unavailable."), { id: "kind" });
     }, "The picture could not be taken.");
   };
-  const copyPicture = () => void copy(develop(rest(), "png").then(({ blob }) => blob), t("Copied the picture"));
+  const copyPicture = () => {
+    const scene = rest();
+    setCopying(true);
+    // The shutter shows how far the picture is. The browser already waits for it, so it cannot be called off.
+    void shot
+      .run(async ({ onProgress }) => {
+        await copy(develop(scene, "png", { onProgress }).then(({ blob }) => blob), t("Copied the picture"));
+      }, "The picture could not be taken.")
+      .finally(() => setCopying(false));
+  };
+  const cancel = copying ? undefined : shot.cancel;
   const sendable = async () => {
     const { blob, name } = await develop(rest(), "png");
     return [new File([blob], name, { type: blob.type })];
@@ -165,7 +176,7 @@ export function Studio() {
   };
   const fit = () => onCamera({ zoom: 100, x: 0, y: 0 });
 
-  useStudioCommands({ set, tab, open: open && !dialog, picked: pickedId, chosen: chosenId, spinning, busy: shot.share !== null, canUndo, canRedo, undo, redo, take, cancel: shot.cancel, copyPicture, ask, add, remove, removeLight, duplicate, addLight, deselect: () => setPicked(null), relight, onCamera, fit, toggleSpin, keep, setDialog, setTab });
+  useStudioCommands({ set, tab, open: open && !dialog, picked: pickedId, chosen: chosenId, spinning, busy: shot.share !== null, canUndo, canRedo, undo, redo, take, cancel, copyPicture, ask, add, remove, removeLight, duplicate, addLight, deselect: () => setPicked(null), relight, onCamera, fit, toggleSpin, keep, setDialog, setTab });
 
   const strip = <Angles set={set} ready={open} onGo={go} onKeep={keep} onRemove={forget} />;
   const { paper, ink, gel, on } = looks[set.look].page[set.room];
@@ -232,7 +243,7 @@ export function Studio() {
           </button>
           {wide ? strip : null}
         </div>
-        <Shutter share={shot.share} waiting={why ? t(why) : undefined} onPress={take} onCancel={shot.cancel} />
+        <Shutter share={shot.share} waiting={why ? t(why) : undefined} onPress={take} onCancel={cancel} />
         <div className="desk-right">
           <button ref={outputButton} type="button" className="icon-button desk-open" popoverTarget="output" aria-label={`${t("File type and size")}: ${pictureNames[output.kind]}, ${output.long} px`}>
             <SlidersHorizontal size={20} aria-hidden="true" />

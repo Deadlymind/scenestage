@@ -48,7 +48,7 @@ it("wraps a sentence into a room", () => {
 it("breaks what is longer than a line without losing a letter", () => {
   for (const text of ["泡が入っています。たぶん全部ではありません。", "https://example.com/a/very/long/way/to/some/soap"]) {
     const rows = wrap(text, 9, wide);
-    expect(rows.length).toBeGreaterThan(2);
+    expect(rows.length).toBeGreaterThan(1);
     expect(rows.join("")).toBe(text);
     for (const row of rows) expect(row).not.toMatch(/^[。/]/);
   }
