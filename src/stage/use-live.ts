@@ -1,0 +1,93 @@
+"use client";
+// Connects a canvas in the page with the studio. three.js is only fetched
+// when the canvas comes near the screen; until then a still picture stands in.
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { StageError } from "./errors";
+import type { Live, LiveState, Scene, Studio } from "./studio";
+
+type Options = {
+  goal?: number;
+  onStudio?: (studio: Studio) => void;
+};
+type Saving = Navigator & { connection?: { saveData?: boolean } };
+export type Staged = {
+  /** "still" until the studio is asked for, "failed" when this device cannot draw it. */
+  state: "still" | "failed" | LiveState;
+  /** Why it failed, in words for the visitor. */
+  trouble: string;
+  /** Starts at once, for a visitor who touches the still picture. */
+  begin: () => void;
+};
+
+/** Waits until the browser has nothing better to do. */
+function whenIdle(work: () => void): () => void {
+  if (typeof requestIdleCallback === "function") {
+    const ticket = requestIdleCallback(work, { timeout: 1200 });
+    return () => cancelIdleCallback(ticket);
+  }
+  const ticket = setTimeout(work, 250);
+  return () => clearTimeout(ticket);
+}
+
+export function useLive(canvas: RefObject<HTMLCanvasElement | null>, scene: Scene | null, { goal, onStudio }: Options = {}): Staged {
+  const [state, setState] = useState<Staged["state"]>("still");
+  const [trouble, setTrouble] = useState("");
+  const [wanted, setWanted] = useState(false);
+  const live = useRef<Live | null>(null);
+  const latest = useRef(scene);
+  const met = useRef(onStudio);
+
+  useEffect(() => {
+    latest.current = scene;
+    met.current = onStudio;
+    live.current?.show(scene);
+  }, [scene, onStudio]);
+
+  const begin = useCallback(() => setWanted(true), []);
+  useEffect(() => {
+    const element = canvas.current;
+    // Someone who saves data gets the still picture until they touch it.
+    if (!element || (navigator as Saving).connection?.saveData) return;
+    let cancel: () => void = () => undefined;
+    const watcher = new IntersectionObserver(
+      ([entry]) => {
+        cancel();
+        if (entry.isIntersecting) cancel = whenIdle(() => setWanted(true));
+      },
+      { rootMargin: "200px" },
+    );
+    watcher.observe(element);
+    return () => {
+      cancel();
+      watcher.disconnect();
+    };
+  }, [canvas]);
+
+  useEffect(() => {
+    if (!wanted) return;
+    let active = true;
+    const fail = (error: unknown) => {
+      if (!active) return;
+      setState("failed");
+      setTrouble(error instanceof StageError ? error.message : "The 3D preview is unavailable. Reload the page to try again.");
+    };
+    setState("waiting");
+    import("./studio")
+      .then(({ studio }) => studio())
+      .then((opened) => {
+        const element = canvas.current;
+        if (!active || !element) return;
+        met.current?.(opened);
+        live.current = opened.live(element, { goal, onState: setState, onError: fail });
+        live.current.show(latest.current);
+      })
+      .catch(fail);
+    return () => {
+      active = false;
+      live.current?.close();
+      live.current = null;
+    };
+  }, [wanted, goal, canvas]);
+
+  return { state, trouble, begin };
+}

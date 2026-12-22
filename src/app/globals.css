@@ -1,336 +1,424 @@
-@import "tailwindcss";
-@layer base {
-  :root {
-    --accent: #405cbf;
-    --bg: #f6f7f9;
-    --panel: #fff;
-    --ink: #19202f;
-    --muted: #60697b;
-    --line: #dce0e7;
-    --soft: color-mix(in srgb, var(--accent) 8%, var(--panel));
-    --mono: "SFMono-Regular", Consolas, monospace;
-    --display: "Space Grotesk Variable", "DM Sans Variable", sans-serif;
-    --tint: var(--accent);
-  }
-  :root.dark {
-    --bg: #11141b;
-    --panel: #1c202b;
-    --ink: #f2f5fc;
-    --muted: #a6b0c4;
-    --line: #343b4b;
-    --accent: color-mix(in oklab, #405cbf 46%, white);
-    --tint: #405cbf;
-    --soft: color-mix(in srgb, #405cbf 24%, var(--panel));
-  }
-  body {
-    background: var(--bg);
-    color: var(--ink);
-    font:
-      15px/1.5 "DM Sans Variable",
-      system-ui,
-      sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  button,
-  select,
-  input[type="range"],
-  input[type="checkbox"],
-  summary {
-    cursor: pointer;
-  }
-  :disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-  button,
-  a,
-  input,
-  textarea,
-  select {
-    touch-action: manipulation;
-  }
-  button,
-  a {
-    transition:
-      background-color 0.15s,
-      color 0.15s,
-      border-color 0.15s;
-  }
-  button:active:not(:disabled) {
-    translate: 0 1px;
-  }
-  input {
-    accent-color: var(--accent);
-    min-width: 0;
-  }
-  select option {
-    background: var(--panel);
-    color: var(--ink);
-  }
-  :focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 3px;
-  }
-  h1,
-  h2,
-  h3 {
-    font-family: var(--display);
-    font-weight: 680;
-    line-height: 1.15;
-    letter-spacing: -0.035em;
-  }
-  h1 {
-    font-size: clamp(27px, 3vw, 38px);
-  }
-  h2 {
-    font-size: 21px;
-  }
-  h3 {
-    font-size: 17px;
-  }
-  ::backdrop {
-    background: #11162596;
-    backdrop-filter: blur(3px);
-  }
-  dialog {
-    margin: auto;
-    color: var(--ink);
-    background: var(--panel);
+/* Colours. The paper of the set is the paper of the page, so every look brings
+   its own: once for a bright room and once for a dark one. src/stage/looks.ts
+   holds the same values, and a test compares them. */
+:root,
+[data-look="arctic"] {
+  --paper: #bfd9db;
+  --ink: #0e2a33;
+  --gel: #c2185b;
+  --on: #ffffff;
+}
+[data-look="daylight"] {
+  --paper: #f2d074;
+  --ink: #2a2006;
+  --gel: #1e5bb8;
+  --on: #ffffff;
+}
+[data-look="plum"] {
+  --paper: #cbb7e6;
+  --ink: #25123f;
+  --gel: #b23408;
+  --on: #ffffff;
+}
+[data-look="mint"] {
+  --paper: #b2dcc0;
+  --ink: #0c2e1d;
+  --gel: #6a2cb0;
+  --on: #ffffff;
+}
+[data-look="midnight"] {
+  --paper: #1c2650;
+  --ink: #eaefff;
+  --gel: #ff9a5c;
+  --on: #1c1030;
+}
+[data-look="studio"] {
+  --paper: #e2e5e7;
+  --ink: #15181b;
+  --gel: #c4122f;
+  --on: #ffffff;
+}
+.dark,
+.dark [data-look="arctic"] {
+  --paper: #0c1518;
+  --ink: #e6f0f1;
+  --gel: #c2185b;
+  --on: #ffffff;
+}
+.dark[data-look="daylight"],
+.dark [data-look="daylight"] {
+  --paper: #17130a;
+  --ink: #f6efdc;
+  --gel: #2f6fd0;
+  --on: #ffffff;
+}
+.dark[data-look="plum"],
+.dark [data-look="plum"] {
+  --paper: #130e1c;
+  --ink: #f0eaf8;
+  --gel: #d1470f;
+  --on: #ffffff;
+}
+.dark[data-look="mint"],
+.dark [data-look="mint"] {
+  --paper: #0c1711;
+  --ink: #e6f4eb;
+  --gel: #8347cc;
+  --on: #ffffff;
+}
+.dark[data-look="midnight"],
+.dark [data-look="midnight"] {
+  --paper: #0b0f20;
+  --ink: #e8ecfc;
+  --gel: #ff9a5c;
+  --on: #1c1030;
+}
+.dark[data-look="studio"],
+.dark [data-look="studio"] {
+  --paper: #121416;
+  --ink: #eceef0;
+  --gel: #d2203c;
+  --on: #ffffff;
+}
+
+/* Everything else is mixed from those four. */
+:root,
+[data-look] {
+  /* Quieter text, still easy to read. */
+  --soft: color-mix(in srgb, var(--ink) 76%, var(--paper));
+  /* The edge of something one can use. */
+  --line: color-mix(in srgb, var(--ink) 58%, var(--paper));
+  /* A division, nothing more. */
+  --hair: color-mix(in srgb, var(--ink) 20%, var(--paper));
+  --shade: color-mix(in srgb, var(--ink) 8%, var(--paper));
+  /* A sheet lying on the paper. */
+  --sheet: color-mix(in srgb, #ffffff 46%, var(--paper));
+  --edge: clamp(1.25rem, 4.6vw, 4.5rem);
+  accent-color: var(--ink);
+}
+:root[data-look="midnight"],
+.dark {
+  --sheet: color-mix(in srgb, #ffffff 7%, var(--paper));
+}
+:root {
+  --k-paper: var(--sheet);
+  --k-ink: var(--ink);
+  --k-muted: var(--soft);
+  --k-line: var(--hair);
+  --k-accent: var(--ink);
+  --k-on-accent: var(--paper);
+  --k-radius: 3px;
+  --k-font: var(--font-text), system-ui, sans-serif;
+  --k-display: var(--font-display), system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-color: var(--line) transparent;
+}
+:root[data-look="midnight"] body {
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text), system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  transition: background-color 0.24s, color 0.24s;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0;
+}
+h1,
+h2 {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.75rem, 0.9rem + 5.4vw, 6.25rem);
+}
+h2 {
+  font-size: clamp(2.1rem, 1.1rem + 3.3vw, 4.25rem);
+}
+h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+p,
+dd,
+li {
+  text-wrap: pretty;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+img,
+svg,
+canvas {
+  display: block;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Paper is square: buttons, fields, sheets. Lamps, knobs and the shutter are round. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.btn:hover {
+  border-color: var(--ink);
+  background: var(--shade);
+}
+.btn:active {
+  background: var(--hair);
+}
+.btn svg {
+  flex: none;
+}
+.btn-main {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.btn-main:hover {
+  background: color-mix(in srgb, var(--ink) 86%, var(--paper));
+}
+.btn-main:active {
+  background: color-mix(in srgb, var(--ink) 74%, var(--paper));
+}
+.btn-quiet {
+  border-color: transparent;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* A picture that develops. */
+.stage {
+  position: relative;
+}
+.stage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.stage[data-live] > canvas {
+  opacity: 1;
+}
+.stage > .still {
+  position: absolute;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.stage-trouble {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: 1rem;
+  inset-inline: 1rem;
+  width: fit-content;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: 0.7rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.95rem;
+}
+
+/* The gel book. */
+.gels {
+  display: flex;
+  gap: 0.4rem;
+}
+.gels legend {
+  float: left;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.gel {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  cursor: pointer;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+.gel input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* A strip of paper with a round of gel laid over its corner. */
+.gel-strip {
+  display: block;
+  width: 3rem;
+  height: 3rem;
+  background: radial-gradient(circle at 100% 100%, var(--gel) 0 58%, transparent 58.8%), var(--paper);
+  outline: 1.5px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  outline-offset: -1.5px;
+}
+
+/* The shutter. */
+.shutter {
+  display: inline-grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.shutter svg {
+  width: 6rem;
+  height: 6rem;
+}
+.shutter-ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+.shutter[aria-busy="true"] .shutter-ring {
+  stroke: var(--hair);
+}
+.shutter-share {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+  transition: stroke-dashoffset 0.12s linear;
+}
+.shutter-disc {
+  fill: var(--gel);
+  transform-origin: 50% 50%;
+  transition: transform 0.12s;
+}
+.shutter:hover .shutter-disc {
+  transform: scale(1.05);
+}
+.shutter:active .shutter-disc,
+.shutter[aria-busy="true"] .shutter-disc {
+  transform: scale(0.88);
+}
+.shutter:focus-visible {
+  outline: none;
+}
+.shutter:focus-visible svg {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+
+/* A page of text. */
+.sheet {
+  max-width: 68rem;
+  margin-inline: auto;
+  padding: clamp(2.5rem, 7vw, 6rem) var(--edge);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }
-@layer components {
-  .site-width {
-    width: min(94%, 1440px);
-    margin-inline: auto;
-  }
-  #workspace {
-    min-height: calc(100svh - 164px);
-    outline: none;
-  }
-  .stack {
-    display: grid;
-    gap: 16px;
-    align-content: start;
-  }
-  .row {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .muted {
-    color: var(--muted);
-  }
-  .eyebrow {
-    font: 600 11px/1.4 var(--mono);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--accent);
-  }
-  .btn,
-  .site-top button,
-  .site-top a,
-  .site-foot a,
-  .site-foot span {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-  }
-  .btn,
-  .field {
-    border-radius: 9px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    font-size: 14px;
-    color: var(--ink);
-    max-width: 100%;
-  }
-  .btn {
-    font-weight: 620;
-    min-height: 38px;
-    padding: 8px 13px;
-    line-height: 1.22;
-    box-shadow: 0 1px 2px #14214708;
-  }
-  .btn:not(:disabled):hover {
-    border-color: var(--accent);
-    color: var(--accent);
-    background: var(--soft);
-  }
-  .btn.primary,
-  .btn.primary:not(:disabled):hover {
-    background: var(--tint);
-    border-color: var(--tint);
-    color: white;
-  }
-  .btn.primary:hover:not(:disabled) {
-    filter: brightness(1.12);
-  }
-  .field {
-    padding: 8px 10px;
-    min-height: 38px;
-    min-width: 0;
-    width: 100%;
-  }
-  .field:focus {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-  }
-  .panel {
-    border: 1px solid var(--line);
-    background: var(--panel);
-    border-radius: 16px;
-    padding: 20px;
-    box-shadow:
-      0 3px 10px #152f6005,
-      0 1px 2px #152f6005;
-  }
-  .site-top {
-    background: var(--panel);
-    border-bottom: 1px solid var(--line);
-  }
-  .site-top .row {
-    height: 64px;
-    gap: 14px;
-    flex-wrap: nowrap;
-  }
-  .site-logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font: 700 22px var(--display);
-    letter-spacing: -0.055em;
-    margin-right: auto;
-  }
-  .site-logo span {
-    display: grid;
-    place-items: center;
-    background: var(--tint);
-    color: white;
-    border-radius: 10px;
-    width: 35px;
-    height: 35px;
-  }
-  .site-top a,
-  .site-top button {
-    font-size: 14px;
-    font-weight: 570;
-    color: var(--muted);
-    border-radius: 8px;
-    min-height: 38px;
-    padding-inline: 8px;
-  }
-  .site-top a:hover,
-  .site-top button:hover,
-  .site-foot a:hover {
-    color: var(--accent);
-    background: var(--soft);
-  }
-  .site-top button.site-mode {
-    width: 37px;
-    border: 1px solid var(--line);
-  }
-  html.dark .site-mode svg:last-child,
-  html:not(.dark) .site-mode svg:first-child {
-    display: none;
-  }
-  .site-foot {
-    border-top: 1px solid var(--line);
-    margin-top: 24px;
-    padding-block: 20px;
-    color: var(--muted);
-    font-size: 13px;
-    gap: 20px;
-  }
-  .site-foot span {
-    margin-right: auto;
-  }
-  .site-help {
-    padding: 26px;
-    width: min(94vw, 464px);
-    border-radius: 16px;
-    border: 1px solid var(--line);
-    box-shadow: 0 20px 90px #10183036;
-  }
-  .site-help .row {
-    justify-content: space-between;
-    margin-bottom: 20px;
-  }
-  .site-help p {
-    margin-top: 14px;
-    color: var(--muted);
-    line-height: 1.65;
-  }
-  .site-help hr {
-    margin-block: 22px;
-    border-color: var(--line);
-  }
-  .skip-tool {
-    position: fixed;
-    top: -100px;
-    left: 5px;
-    background: var(--panel);
-    z-index: 999;
-    padding: 10px;
-  }
-  .skip-tool:focus {
-    top: 5px;
-  }
-  @media (max-width: 650px) {
-    .site-top .row {
-      gap: 3px;
-    }
-    .site-logo {
-      font-size: 19px;
-      gap: 6px;
-    }
-    .site-guide span {
-      display: none;
-    }
-    .site-foot {
-      font-size: 12px;
-      gap: 10px;
-    }
-    .site-foot span {
-      width: 100%;
-      justify-content: start;
-    }
-    .site-top .site-home {
-      font-size: 12px;
-      padding: 4px;
-    }
-    .site-top .site-home svg {
-      display: none;
-    }
-    .site-logo span {
-      width: 30px;
-      height: 30px;
-    }
-    .site-width {
-      width: 93%;
-    }
-  }
-  @media (max-width: 365px) {
-    .site-top .site-home {
-      display: none;
-    }
-  }
-  @media print {
-    .site-top,
-    .site-foot,
-    .skip-tool {
-      display: none;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      scroll-behavior: auto !important;
-      transition-duration: 0s !important;
-      animation-duration: 0.001ms !important;
-      animation-iteration-count: 1 !important;
-    }
+@media print {
+  body {
+    background: #ffffff;
+    color: #000000;
   }
 }

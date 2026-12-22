@@ -1,0 +1,107 @@
+/* Pages that are mostly words. */
+.text-page {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 2.5rem clamp(2rem, 6vw, 6rem);
+  align-items: start;
+  padding: clamp(3rem, 7vw, 6.5rem) var(--edge) clamp(4rem, 9vw, 8rem);
+}
+.text-page > header {
+  display: grid;
+  justify-items: start;
+  gap: 2rem;
+  position: sticky;
+  inset-block-start: 2.5rem;
+}
+.text-page h1 {
+  font-size: clamp(2.5rem, 1rem + 4.4vw, 5.25rem);
+}
+.text-page h2 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.text-page p {
+  max-width: 40rem;
+}
+
+.answers {
+  border-block-start: 4px solid var(--ink);
+}
+.answers details {
+  border-block-end: 1px solid var(--hair);
+}
+.answers summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 4.25rem;
+  padding-block: 0.9rem;
+  cursor: pointer;
+  list-style: none;
+}
+.answers summary::-webkit-details-marker {
+  display: none;
+}
+.answers summary svg {
+  flex: none;
+  transition: rotate 0.18s;
+}
+.answers details[open] summary svg {
+  rotate: 180deg;
+}
+.answers summary:hover h2 {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.answers details p {
+  padding-block-end: 1.75rem;
+}
+
+.clauses {
+  display: grid;
+  gap: 2.75rem;
+}
+.clauses section {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--line);
+}
+.clauses section:first-child {
+  border-block-start-width: 4px;
+  border-color: var(--ink);
+}
+.clear-work {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-block-start: 0.5rem;
+}
+.clear-work p {
+  max-width: 24rem;
+  font-size: 0.95rem;
+}
+
+.lost {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.5rem;
+  min-height: 62svh;
+}
+
+@media (max-width: 860px) {
+  .text-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .text-page > header {
+    position: static;
+  }
+}
