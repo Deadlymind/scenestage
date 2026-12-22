@@ -18,7 +18,7 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: var(--font-display), "Loadout Script", system-ui, sans-serif;
   font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: -0.03em;

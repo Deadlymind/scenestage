@@ -139,7 +139,7 @@
   align-items: baseline;
   gap: 0.35rem;
   border-width: 0;
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: var(--font-display), "Loadout Script", system-ui, sans-serif;
   font-weight: 800;
   letter-spacing: -0.04em;
 }

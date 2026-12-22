@@ -78,7 +78,7 @@
 .plan-lamp text,
 .plan-side text {
   fill: var(--chalk);
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: var(--font-display), "Loadout Script", system-ui, sans-serif;
   font-size: 0.115px;
   font-weight: 700;
   text-anchor: middle;

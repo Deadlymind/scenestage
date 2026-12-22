@@ -54,7 +54,7 @@ export class Files {
   private readonly listeners = new Set<() => void>();
   /** The list of stored files is changed by one at a time. */
   private readonly inTurn = turns();
-  /** True once this device has refused to keep a file. */
+  /** True when this device has refused to keep the last file. */
   refused = false;
 
   /** Tells when a file has become ready to be drawn. */
@@ -80,6 +80,7 @@ export class Files {
         await writeKey(keyOf(id), { blob: file, name: file.name } satisfies Stored);
         await writeKey(shelf, [...((await readKey<string[]>(shelf)) ?? []), id]);
       });
+      this.refused = false;
     } catch {
       this.refused = true;
     }

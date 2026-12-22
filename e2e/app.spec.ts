@@ -9,6 +9,7 @@ import { overflow, report, settle, shoot, sizes, watch } from "./site";
 // The test computer has no graphics chip, so a picture takes a while. Only the tests that need
 // one wait for it. The others switch 3D off: they are quick, and show that the rest works without.
 test.describe.configure({ timeout: 300_000 });
+test.use({ actionTimeout: 60_000 });
 const patient = { timeout: 200_000 };
 
 /** Opens the studio and waits until the set is on the table. */
@@ -317,6 +318,7 @@ test("takes a shot list into one ZIP", async ({ page }) => {
 });
 
 test.describe("without 3D", () => {
+  test.describe.configure({ timeout: 90_000 });
   test.beforeEach(async ({ page }) => {
     await withoutGraphics(page);
     await page.setViewportSize(sizes.desktop);
@@ -347,6 +349,23 @@ test.describe("without 3D", () => {
     await expect(panel(page)).toContainText("12 triangles");
   });
 
+  test("works in a browser that stores nothing", async ({ page }) => {
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException("not here", "SecurityError");
+      };
+    });
+    await page.goto("/");
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Open GLB" }).click()]);
+    await chooser.setFiles(glb());
+    await expect(page.locator(".studio")).toHaveAttribute("data-open", "true");
+    await page.getByRole("button", { name: "cube", exact: true }).click();
+    await expect(panel(page)).toContainText("12 triangles");
+    await expect(page.getByText("This browser keeps no drafts. Save your pictures before you leave.")).toBeVisible();
+    await page.locator('input[type="file"]').first().setInputFiles(png(40, 30, () => [194, 24, 91, 255], "label.png"));
+    await expect(page.getByText("This browser could not keep the file.")).toBeVisible();
+  });
+
   test("takes a lesson from the guide into the studio", async ({ page }) => {
     await page.goto("/guide/");
     const lesson = page.locator('[data-lesson="soft"]');
@@ -367,8 +386,8 @@ test.describe("without 3D", () => {
     await page.locator('[data-lesson="soft"]').getByRole("link", { name: "Open this set in the studio" }).click();
     await expect(page.getByText("The set from the other page is on the table.")).toBeVisible();
     // A change in between: the way back leads to the old set, and not just to the step before.
-    await tab(page, "Light");
-    await panel(page).getByRole("radio", { name: "Mint" }).check({ force: true });
+    await page.getByRole("radio", { name: "Mint" }).first().check({ force: true });
+    await expect(page.locator("html")).toHaveAttribute("data-look", "mint");
     await page.getByRole("button", { name: "Bring it back" }).click();
     await page.getByRole("button", { name: "Bottle", exact: true }).first().click();
     await expect(field(page, "Name")).toHaveValue("Before");
@@ -474,6 +493,21 @@ test.describe("without 3D", () => {
     await expect(field(second, "Name")).toHaveValue("Alpha");
     await second.getByRole("button", { name: "Switch back" }).click();
     await expect(field(second, "Name")).toHaveValue("Beta");
+  });
+
+  test("a dialog stays when text is selected beyond its edge, and goes with a click beside it", async ({ page }) => {
+    await enter(page);
+    await page.getByRole("button", { name: "360° page" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "360° page" });
+    const box = await dialog.getByRole("textbox", { name: "Title" }).boundingBox();
+    if (!box) throw new Error("the title is not there");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(8, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+    await page.mouse.click(8, box.y);
+    await expect(dialog).toBeHidden();
   });
 
   test("says what is wrong with a file", async ({ page }) => {

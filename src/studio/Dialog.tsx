@@ -18,6 +18,8 @@ export function Dialog({ title, onClose, busy = false, children, className = "" 
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  /** The pointer went down beside the sheet. Letting go there after selecting some text is no click beside it. */
+  const beside = useRef(false);
   useEffect(() => {
     const element = dialog.current;
     if (!element || element.open) return;
@@ -27,7 +29,18 @@ export function Dialog({ title, onClose, busy = false, children, className = "" 
   }, []);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same
-    <dialog ref={dialog} className={`dialog ${className}`} aria-labelledby={id} onClose={onClose} onClick={(event) => (!busy && event.target === dialog.current ? dialog.current.close() : undefined)}>
+    <dialog
+      ref={dialog}
+      className={`dialog ${className}`}
+      aria-labelledby={id}
+      onClose={onClose}
+      onPointerDown={(event) => {
+        beside.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (beside.current && !busy && event.target === event.currentTarget) event.currentTarget.close();
+      }}
+    >
       <div className="dialog-inner">
         <header>
           <h2 id={id} ref={heading} tabIndex={-1}>

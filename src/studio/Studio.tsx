@@ -199,15 +199,13 @@ export function Studio() {
       onHold={setHeld}
     />
   );
-  /** Keys that the thing in focus, or an open menu, needs for itself. */
+  /** Escape first closes an open menu, and nothing else. */
   const guard = (event: KeyboardEvent) => {
-    const own = event.key === " " && event.target instanceof HTMLInputElement;
-    const menu = event.key === "Escape" && document.querySelector(":popover-open") !== null;
-    if (own || menu) event.stopPropagation();
+    if (event.key === "Escape" && document.querySelector(":popover-open")) event.stopPropagation();
   };
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: it only holds keys back from the shortcuts
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only holds a key back from the shortcuts
     <div className="studio" data-open={open || undefined} onKeyDown={guard}>
       <h1 className="hidden">Studio</h1>
       {fields[0]}

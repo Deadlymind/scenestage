@@ -36,6 +36,10 @@ export type Opening = {
   backdropWith: (file: File) => void;
 };
 
+/** A file that could not be stored is gone with the tab. Nobody should find that out tomorrow. */
+const warn = () => {
+  if (files.refused) toast.error(t("This browser could not keep the file."), { id: "refused", description: t("It is there until you close the tab.") });
+};
 const takesLabel = (one: Product | undefined): one is Product => one !== undefined && sheetOf(one.kind, one.dims) !== null;
 
 export function useFiles({ set, change, open, fresh, picked, onPaper, pick, showPaper }: Doing): Opening {
@@ -54,6 +58,7 @@ export function useFiles({ set, change, open, fresh, picked, onPaper, pick, show
       const id = await files.add(file);
       const model = files.model(id);
       if (!model) return;
+      warn();
       const name = file.name.replace(/\.glb$/i, "");
       if (instead) {
         change((before) => changeProduct(before, instead, { file: id, name, shape: model.shape }));
@@ -63,7 +68,6 @@ export function useFiles({ set, change, open, fresh, picked, onPaper, pick, show
       const alone = now.current.fresh;
       change((before) => addProduct(alone ? { ...before, products: [] } : before, added));
       pick(added.id);
-      if (files.refused) toast.error(t("This browser keeps no files."), { description: t("Your model is there until you close the tab.") });
     } catch (error) {
       complain("This model could not be opened.", error, "Could not read this model. Check that it is an uncompressed GLB with embedded textures.");
     }
@@ -73,6 +77,7 @@ export function useFiles({ set, change, open, fresh, picked, onPaper, pick, show
       const id = await files.add(file);
       const picture = files.picture(id);
       if (!picture) return;
+      warn();
       const sheet = onto === "backdrop" ? null : sheetOf(onto.kind, onto.dims);
       if (onto === "backdrop" || !sheet) {
         change((before) => changeBackdrop(before, { kind: "picture", picture: id, size: 100, x: 0, y: 0 }));

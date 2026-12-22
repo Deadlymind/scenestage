@@ -413,7 +413,7 @@
   outline-color: var(--on);
 }
 .turntable-count {
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: var(--font-display), "Loadout Script", system-ui, sans-serif;
   font-size: clamp(7rem, 17vw, 16rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -449,7 +449,7 @@
 }
 .degrees text {
   fill: var(--on);
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: var(--font-display), "Loadout Script", system-ui, sans-serif;
   font-size: 30px;
   font-weight: 700;
 }

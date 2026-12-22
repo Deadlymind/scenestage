@@ -13,7 +13,7 @@ export const partNames: Record<Kind, readonly [body: string, trim: string | null
   bottle: ["Bottle", "Cap"],
   can: ["Paint", null],
   box: ["Cardboard", null],
-  phone: ["Back", "Frame"],
+  phone: ["Back", "Edge"],
   book: ["Cover", "Paper"],
   mug: ["Outside", "Inside"],
   camera: ["Paint", null],

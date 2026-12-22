@@ -116,6 +116,7 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
       // A slow device takes a smaller one, rather than keeping everybody waiting.
       const long = opened.exposures(1600, 1600) < 20 ? 1200 : 1600;
       const { blob, width, height } = await photo(opened, set, "png", long, watch);
+      watch.signal.throwIfAborted();
       setPrint({ blob, width, height, address: URL.createObjectURL(blob) });
     }, "The picture could not be taken.");
   };
@@ -285,8 +286,8 @@ function Grips({ set, place, room, held, onNear, onHold, onLamp, onTurn }: Grips
             onPointerDown={(event) => {
               const start = lamp.angle;
               const from = heading(at.x, at.y);
-              onHold(index);
               drag(event, {
+                onStart: () => onHold(index),
                 onMove: (dx, dy) => onLamp(index, { angle: around(start + around(heading(at.x + dx, at.y + dy) - from)) }),
                 onEnd: () => onHold(null),
               });

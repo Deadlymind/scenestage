@@ -3,14 +3,17 @@
 import type { PointerEvent as Pressed } from "react";
 
 type Drag = {
+  /** The hand has taken hold. Not called for the right button or a second finger. */
+  onStart?: () => void;
   /** How far the pointer is from where it went down, in pixels. */
   onMove: (dx: number, dy: number, event: PointerEvent) => void;
   /** `moved` is false for a plain click. */
   onEnd?: (moved: boolean) => void;
 };
 
-export function drag(event: Pressed<Element>, { onMove, onEnd }: Drag): void {
+export function drag(event: Pressed<Element>, { onStart, onMove, onEnd }: Drag): void {
   if (event.button !== 0 || !event.isPrimary) return;
+  onStart?.();
   const element = event.currentTarget;
   const { pointerId, clientX, clientY } = event;
   let moved = false;

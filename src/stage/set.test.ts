@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { staged } from "./looks";
 import { boundsOf, sizeOf } from "./measure";
-import { around, dims, filesOf, full, kinds, limits, newId, product, readSet, shapes } from "./set";
+import { around, dims, filesOf, full, kinds, limits, lookIds, newId, product, readSet, shapes } from "./set";
 
 it("keeps angles in their range", () => {
   expect(around(190)).toBe(-170);
@@ -46,6 +46,14 @@ it("repairs what it reads instead of trusting it", () => {
   expect(set.camera).toMatchObject({ zoom: 40, format: "4:3", stop: 0 });
   expect(set.backdrop.kind).toBe("paper");
   expect(set.floor).toEqual({ kind: "matt", shadows: true });
+});
+
+it("gives back every finished light as it was stored", () => {
+  for (const look of lookIds)
+    for (const room of ["bright", "dark"] as const) {
+      const set = staged(shapes.map((kind) => product(kind)), look, room);
+      expect(readSet(JSON.parse(JSON.stringify(set))), `${look} in a ${room} room`).toEqual(set);
+    }
 });
 
 it("knows which files a set needs, each one once", () => {

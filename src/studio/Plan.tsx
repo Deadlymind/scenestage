@@ -60,8 +60,8 @@ export function Plan({ set, tab, lamp: chosen, product: picked, onTab, onLamp, o
   const holdLamp = (event: PointerEvent<SVGGElement>, { id }: Lamp, x: number, y: number) => {
     const size = each();
     onLamp(id);
-    onHold(true);
     drag(event, {
+      onStart: () => onHold(true),
       onMove: (dx, dy) => {
         const [px, py] = [x + dx / size, y + dy / size];
         changeLamp(id, { angle: around((Math.atan2(px, py) * 180) / Math.PI), distance: distanceOf(Math.hypot(px, py)) }, `lamp-place-${id}`);
@@ -72,8 +72,8 @@ export function Plan({ set, tab, lamp: chosen, product: picked, onTab, onLamp, o
   const holdProduct = (event: PointerEvent<SVGGElement>, { id, x, z }: Product) => {
     const size = each();
     onProduct(id);
-    setFrozen(plan.scale);
     drag(event, {
+      onStart: () => setFrozen(plan.scale),
       onMove: (dx, dy) => {
         const by = onTurntable(dx / size, dy / size, plan.scale, set.camera.turn);
         changeProduct(id, { x: clamp(x + by.x, ...ranges.product.x), z: clamp(z + by.z, ...ranges.product.z) }, `product-place-${id}`);
@@ -189,8 +189,11 @@ export function Plan({ set, tab, lamp: chosen, product: picked, onTab, onLamp, o
               const angle = (lit.height * Math.PI) / 180;
               const [x, y] = [Math.cos(angle) * side.r, Math.sin(angle) * side.r];
               onLamp(lit.id);
-              onHold(true);
-              drag(event, { onMove: (dx, dy) => lift(lit, (Math.atan2(y - dy / size, Math.max(0.001, x + dx / size)) * 180) / Math.PI), onEnd: () => onHold(false) });
+              drag(event, {
+                onStart: () => onHold(true),
+                onMove: (dx, dy) => lift(lit, (Math.atan2(y - dy / size, Math.max(0.001, x + dx / size)) * 180) / Math.PI),
+                onEnd: () => onHold(false),
+              });
             }}
             onKeyDown={(event) => {
               const step = arrow(event, 1, 10);

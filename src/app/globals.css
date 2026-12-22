@@ -108,8 +108,8 @@
   --k-accent: var(--ink);
   --k-on-accent: var(--paper);
   --k-radius: 3px;
-  --k-font: var(--font-text), system-ui, sans-serif;
-  --k-display: var(--font-display), system-ui, sans-serif;
+  --k-font: var(--font-text), "Loadout Script", system-ui, sans-serif;
+  --k-display: var(--font-display), "Loadout Script", system-ui, sans-serif;
 }
 
 *,
@@ -136,7 +136,7 @@ body {
   min-height: 100svh;
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-text), system-ui, sans-serif;
+  font-family: var(--font-text), "Loadout Script", system-ui, sans-serif;
   font-size: 1.0625rem;
   line-height: 1.55;
   transition: background-color 0.24s, color 0.24s;
@@ -167,7 +167,7 @@ legend {
 }
 h1,
 h2 {
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: var(--font-display), "Loadout Script", system-ui, sans-serif;
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 0.95;
