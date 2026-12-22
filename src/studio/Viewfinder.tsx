@@ -30,7 +30,7 @@ type Props = {
   why: string;
   /** Room to keep free around the photo, in pixels. */
   margin: { x: number; y: number };
-  /** There is a finished picture of the sample, which stands in until the live one is there. Any other set is drawn at once. */
+  /** There is a finished picture of these products, which stands in until the live one is there. Any others are drawn at once. */
   poster: boolean;
   touched: boolean;
   children?: ReactNode;

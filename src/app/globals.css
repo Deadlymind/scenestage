@@ -117,18 +117,9 @@
 *::after {
   box-sizing: border-box;
 }
-/* The kit lists its own two keys twice, the first time without a name. */
-.k-shortcut-groups div:has(> dt:empty),
-.k-shortcut-groups section:not(:has(dt:not(:empty))) {
-  display: none;
-}
 /* While a sheet of the kit is open, the place of the scroll bar is as dark as the page. */
 html:has(.k-sheet[open]) {
   background: color-mix(in srgb, rgb(8 10 16) 52%, var(--paper));
-}
-/* The studio has no scroll bar, so there is no place to keep for one. */
-html:has(.studio):has(.k-sheet[open]) {
-  scrollbar-gutter: auto;
 }
 html {
   background: var(--paper);
@@ -417,6 +408,8 @@ canvas {
   .gels {
     flex-wrap: wrap;
   }
+}
+@media (max-width: 560px) {
   .gels .gel-name {
     display: none;
   }

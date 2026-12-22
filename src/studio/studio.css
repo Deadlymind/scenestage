@@ -90,14 +90,21 @@
 .poster::after {
   content: "";
   position: absolute;
+}
+.poster::after {
   inset: 0;
   background: var(--still-studio, none) center / 100% 100% no-repeat;
   mask-image: linear-gradient(to right, transparent, #000000 14%, #000000 86%, transparent), linear-gradient(to bottom, transparent, #000000 3.4%, #000000 96.6%, transparent);
   mask-composite: intersect;
 }
-/* Around it the paper runs on. A stretched and blurred copy has the right colours for that. */
+/* Around it the paper runs on: a blurred copy with its outermost pixels drawn out to the edge of the set. */
 .poster::before {
-  inset: -18% -25%;
+  --beside: calc(max(0px, 50cqw - var(--side) * 0.8) + 3rem);
+  --over: calc(max(0px, 50cqh - var(--side) * 0.537) + 3rem);
+  inset: calc(var(--over) * -1) calc(var(--beside) * -1);
+  border: solid transparent;
+  border-width: var(--over) var(--beside);
+  border-image: var(--still-studio, none) 1% fill / 1 stretch;
   filter: blur(1.5rem);
 }
 [data-own] .studio:not([data-open]) .poster {
@@ -383,6 +390,17 @@
 .panel:focus-visible {
   outline-offset: -4px;
 }
+/* The gels share the width, and a name that is too long for its place breaks. */
+.panel .gels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3rem, auto));
+  justify-content: space-between;
+}
+.panel .gel-name {
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
 .panel-hint {
   padding-block: 1.1rem;
   color: var(--soft);
@@ -530,8 +548,8 @@
 
 /* Messages come up over the set, not over the buttons of the desk. */
 body:has(.studio) .k-toasts {
+  --k-toast-bottom: 9rem;
   inset-inline-end: 23.5rem;
-  bottom: 9rem;
 }
 
 @media (max-width: 1240px) {
@@ -540,6 +558,13 @@ body:has(.studio) .k-toasts {
   }
   body:has(.studio) .k-toasts {
     inset-inline-end: 21.5rem;
+  }
+}
+
+/* The angles need more room than the button for the file type. */
+@media (min-width: 900px) and (max-width: 1240px) {
+  .studio-desk {
+    grid-template-columns: minmax(min(17.2rem, 43%), 1fr) auto minmax(0, 1fr);
   }
 }
 
@@ -553,6 +578,10 @@ body:has(.studio) .k-toasts {
   }
   .panel > * {
     grid-column: 1 / -1;
+  }
+  .panel > .gels {
+    justify-content: start;
+    column-gap: 1.25rem;
   }
   .panel > .group {
     grid-column: 2;
@@ -584,8 +613,8 @@ body:has(.studio) .k-toasts {
     min-height: 32rem;
   }
   body:has(.studio) .k-toasts {
+    --k-toast-bottom: calc(6rem + env(safe-area-inset-bottom));
     inset-inline-end: 0;
-    bottom: calc(6rem + env(safe-area-inset-bottom));
   }
   .studio-gels,
   .studio-panel > .plan {
@@ -618,7 +647,6 @@ body:has(.studio) .k-toasts {
     height: min(17rem, 31svh);
   }
   .panel > .gels {
-    justify-content: space-between;
     margin-block-end: 1.1rem;
   }
   .saved:not([data-refused]) {

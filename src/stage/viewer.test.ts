@@ -12,6 +12,13 @@ it("takes nothing but embedded pictures", () => {
   expect(viewer(frames)).toContain("Drag to rotate");
 });
 
+it("holds every picture once, also where the paper runs on", () => {
+  const html = viewer(frames, { paper: "#BFD9DB", ink: "#0E2A33", endless: true });
+  expect(html).toContain("border-image");
+  expect(html.split(frames[0])).toHaveLength(2);
+  expect(viewer(frames)).not.toContain("border-image");
+});
+
 it("speaks the language of the visitor", () => {
   setDictionary("ar", { "Product turntable": "عرض المنتج بزاوية 360°", Play: "تشغيل", Pause: "إيقاف مؤقت", Rotation: "الدوران", "Drag to rotate": "اسحب للتدوير" });
   const html = viewer(frames);

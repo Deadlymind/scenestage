@@ -42,7 +42,15 @@ const all = (["light", "dark"] as const).flatMap((theme): Still[] => [
   ...Object.entries(guide).map(([name, stage]) => ({ name, look: "arctic" as const, theme, part: { at: "/guide/", stage: () => stage, width: name.startsWith("step") ? 480 : 1000, style: ".step { width: 480px; } .lesson-picture { position: relative; width: 1000px; }" } })),
 ]);
 /** Stills that show the light as it is now. The others are taken again, as many as there is time for. */
-const fresh = new Set<string>([]);
+const fresh = new Set<string>([
+  ...["arctic-dark", "arctic", "daylight", "mint", "plum"].map((one) => `hero-${one}.webp`),
+  ...["edge-dark", "edge", "low-dark", "low", "soft-dark", "soft"].map((one) => `lesson-${one}.webp`),
+  ...["arctic-dark", "arctic", "daylight-dark", "daylight", "midnight-dark", "midnight", "mint-dark", "mint", "plum-dark", "plum", "studio-dark", "studio"].map((one) => `look-${one}.webp`),
+  ...["arctic-dark", "arctic", "daylight", "mint", "plum", "studio-dark"].map((one) => `shapes-${one}.webp`),
+  ...["angle-dark", "angle", "label-dark", "label", "lamps-dark", "lamps", "table-dark", "table"].map((one) => `step-${one}.webp`),
+  ...["arctic-dark", "arctic", "daylight", "mint", "plum"].map((one) => `studio-${one}.webp`),
+  ...["arctic-dark", "arctic", "daylight", "mint", "plum", "studio-dark"].map((one) => `turntable-${one}.webp`),
+]);
 const missing = (still: Still) => !existsSync(`public/stage/${file(still)}`);
 const wanted = all.filter((still) => missing(still) || !fresh.has(file(still)));
 // What is missing comes first, then what a new visitor sees.

@@ -174,7 +174,7 @@
 .hero-print {
   position: absolute;
   z-index: 4;
-  inset-inline-end: calc(var(--edge) + 7.75rem);
+  inset-inline-end: calc(var(--edge) + 9rem);
   inset-block-end: clamp(1.75rem, 5vh, 3.5rem);
 }
 .print {
@@ -538,16 +538,10 @@ html:not([lang="en"]) .hero h1 {
     align-items: center;
     padding-block: 1rem;
   }
-  .hero-gels {
-    max-width: 11.5rem;
-  }
   .hero-more {
     grid-area: more;
     max-width: none;
     margin-block: 0 1rem;
-  }
-  .hero-more .btn {
-    width: 100%;
   }
   .hero-print {
     inset: auto;
@@ -581,11 +575,17 @@ html:not([lang="en"]) .hero h1 {
   .callsheet {
     grid-template: "title" auto "rows" auto "go" auto / minmax(0, 1fr);
   }
+}
+@media (max-width: 560px) {
+  .hero-gels {
+    max-width: 11.5rem;
+  }
+  .hero-more .btn {
+    width: 100%;
+  }
   .callsheet .btn {
     justify-self: stretch;
   }
-}
-@media (max-width: 560px) {
   .film {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

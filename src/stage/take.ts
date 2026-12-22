@@ -79,7 +79,7 @@ function pageLook(set: StageSet): ViewerLook {
   const { backdrop } = set;
   const paper = backdrop.kind === "paper" ? backdrop.paper : backdrop.kind === "fade" ? hex(mix(linear(backdrop.top), linear(backdrop.bottom), 0.5)) : looks[set.look].page[set.room].paper;
   const [r, g, b] = linear(paper);
-  return { paper, ink: 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#10181C" : "#F2F5F6", soft: backdrop.kind === "paper" };
+  return { paper, ink: 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#10181C" : "#F2F5F6", endless: backdrop.kind === "paper" || backdrop.kind === "fade" };
 }
 
 type Codec = { config: VideoEncoderConfig; name: "V_VP9" | "V_VP8" };

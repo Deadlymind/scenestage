@@ -88,7 +88,7 @@
 .dark [data-look="studio"] {
   --still-hero: url("/stage/hero-studio-dark.webp");
   --still-studio: url("/stage/studio-studio-dark.webp");
-  --still-shapes: none;
-  --still-turntable: none;
+  --still-shapes: url("/stage/shapes-studio-dark.webp");
+  --still-turntable: url("/stage/turntable-studio-dark.webp");
   --still-look: url("/stage/look-studio-dark.webp");
 }

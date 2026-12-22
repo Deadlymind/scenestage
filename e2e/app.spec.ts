@@ -355,6 +355,8 @@ test.describe("without 3D", () => {
     await shoot(page, "studio-add");
     await page.locator("#add-product").getByRole("button", { name: "Mug" }).click();
     await expect(tiles).toHaveCount(4);
+    // The finished picture shows the sample, which this is no longer.
+    await expect(page.locator(".poster")).toHaveCount(0);
     await number(page, "Height").fill("130");
     await number(page, "Height").press("Enter");
     await expect(panel(page).getByRole("slider", { name: "Height" })).toHaveValue("130");
@@ -427,6 +429,26 @@ test.describe("without 3D", () => {
     await expect(number(page, "Orbit")).toHaveValue("180");
   });
 
+  test("keeps the sets of two tabs apart and offers the other one", async ({ page, context }) => {
+    const second = await context.newPage();
+    await withoutGraphics(second);
+    await enter(page);
+    await enter(second);
+    // What happens in the first second after opening does not count as work.
+    await page.waitForTimeout(1200);
+    for (const [one, name] of [[page, "Alpha"], [second, "Beta"]] as const) {
+      await one.bringToFront();
+      await field(one, "Name").fill(name);
+      await expect(one.getByText("Kept in this browser")).toBeVisible();
+    }
+    await second.reload();
+    await expect(field(second, "Name")).toHaveValue("Beta");
+    await second.getByRole("button", { name: "Show the other one" }).click();
+    await expect(field(second, "Name")).toHaveValue("Alpha");
+    await second.getByRole("button", { name: "Switch back" }).click();
+    await expect(field(second, "Name")).toHaveValue("Beta");
+  });
+
   test("says what is wrong with a file", async ({ page }) => {
     await enter(page);
     const input = page.locator('input[type="file"]').first();
@@ -475,6 +497,21 @@ test("panels and dialogs are accessible", async ({ page }) => {
     }
     await press(page.getByRole("button", { name: "Shot list" }));
     await inspect(`list-${theme}`);
+  }
+  expect(found).toEqual([]);
+});
+
+test("pages keep their shape on every screen and in every direction", async ({ page }) => {
+  const found: string[] = [];
+  const views = [["/", "de", 1440, 900], ["/", "ar", 1440, 900], ["/", "en", 1920, 1080], ["/", "en", 1024, 768], ["/", "de", 360, 740], ["/", "ar", 390, 844], ["/", "en", 844, 390], ["/guide/", "ar", 1440, 900], ["/nowhere/", "en", 1440, 900], ["/editor/", "en", 1920, 1080], ["/editor/", "en", 1366, 768], ["/editor/", "en", 844, 390]] as const;
+  for (const [address, lang, width, height] of views) {
+    const name = `${{ "/": "home", "/guide/": "guide", "/nowhere/": "missing", "/editor/": "studio" }[address]}-${lang}-${width}`;
+    await page.setViewportSize({ width, height });
+    await page.goto(`${address}?lang=${lang}`);
+    await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
+    await settle(page, 700);
+    for (const wide of await overflow(page)) found.push(`${name}: ${wide}`);
+    await shoot(page, name);
   }
   expect(found).toEqual([]);
 });

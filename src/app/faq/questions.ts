@@ -9,7 +9,7 @@ export const questions: readonly (readonly [question: string, answer: string])[]
     "Each finished picture is the average of up to 72 exposures. Between them the lamps move across their own surface, the light of the room comes from another side and the opening of the lens shifts. That makes soft shadows and depth of field the way a large lamp and a real lens do. Reflections show the lamps, the paper and the neighbouring products as simple shapes, not every detail.",
   ],
   ["What does the HTML file contain?", "The viewer uses a sequence of rendered frames. It does not include the source model."],
-  ["Why can I not save a film?", "Your browser writes the film itself, and some browsers cannot write the WebM format. Use a current Chrome, Edge or Firefox on a computer, or save the 360° page instead: it works everywhere."],
+  ["Which browsers can save a film?", "Your browser writes the film itself, and some browsers cannot write the WebM format. A current Chrome, Edge or Firefox on a computer can. Everywhere else, save the 360° page instead."],
   ["Where are my files processed?", "Your files are processed in this tab."],
   ["What does this browser remember?", "Your last set with the files you opened for it, the look of the site, the sizes you chose, your language and your theme. The privacy page has a button that clears the set, its files and your choices. Language and theme are changed in the header."],
   ["May I use the pictures for my shop?", "Yes. The pictures are yours, there is no watermark, and nobody has to be named."],

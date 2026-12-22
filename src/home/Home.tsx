@@ -1,12 +1,9 @@
 "use client";
 import { useState } from "react";
 import { StudioLink } from "@/parts/StudioLink";
-import { useLook, useRoom } from "@/look";
-import { staged } from "@/stage/looks";
 import { ContactSheet } from "./ContactSheet";
 import { Hero } from "./Hero";
 import { Shapes } from "./Shapes";
-import { trio } from "./sets";
 import { Turntable } from "./Turntable";
 import "./home.css";
 
@@ -21,8 +18,6 @@ const sheet: readonly (readonly [string, string])[] = [
 
 export function Home() {
   const [turn, setTurn] = useState(0);
-  const look = useLook();
-  const { room } = useRoom();
   return (
     <>
       <Hero turn={turn} onTurn={setTurn} />
@@ -39,9 +34,7 @@ export function Home() {
             </div>
           ))}
         </dl>
-        <StudioLink set={() => staged(trio, look, room, { turn, tilt: 11, lens: 62, format: "1:1" })} className="btn btn-main">
-          Open the studio
-        </StudioLink>
+        <StudioLink className="btn btn-main">Open the studio</StudioLink>
       </section>
     </>
   );

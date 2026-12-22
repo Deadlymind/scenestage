@@ -46,7 +46,7 @@ const narrow = { x: 12, y: 12 };
 export function Studio() {
   useLocale();
   const wide = useWide();
-  const { history, open, fresh, sampled, missing, savedAt, refused, task } = useSet();
+  const { history, open, fresh, pictured, missing, keeping, task } = useSet();
   const { value: set, set: change, undo, redo, canUndo, canRedo } = history;
   const output = useOutput();
   const [tab, setTab] = useState<Tab>("products");
@@ -202,7 +202,7 @@ export function Studio() {
       {fields[0]}
       {fields[1]}
       <section className="studio-set" aria-label={t("Set")} {...coloured}>
-        <Viewfinder set={shown} ready={open} heads={held} picked={tab === "products" ? pickedId : null} onPick={pick} onCamera={onCamera} onStart={rest} onStudio={met} onMood={onMood} why={why} margin={wide ? roomy : narrow} poster={sampled} touched={!fresh || touched || spinning} />
+        <Viewfinder set={shown} ready={open} heads={held} picked={tab === "products" ? pickedId : null} onPick={pick} onCamera={onCamera} onStart={rest} onStudio={met} onMood={onMood} why={why} margin={wide ? roomy : narrow} poster={pictured} touched={!fresh || touched || spinning} />
         {wide ? (
           <div className="studio-gels">
             <LookPicker name="set-look" value={set.look} onChange={(look) => relight(look, set.room)} className="hanging" />
@@ -290,8 +290,10 @@ export function Studio() {
             </>
           ) : null}
         </div>
-        <p className="saved" role="status" data-refused={refused || undefined}>
-          {refused ? "This browser keeps no drafts. Save your pictures before you leave." : savedAt ? "Kept in this browser" : fresh ? "This is a sample. Your changes are kept in this browser." : ""}
+        <p className="saved" data-refused={keeping === "refused" || undefined}>
+          {/* Only the bad news is read out. The rest changes all the time. */}
+          <span role="status">{keeping === "refused" ? "This browser keeps no drafts. Save your pictures before you leave." : ""}</span>
+          {keeping === "waiting" ? "Keeping your changes" : keeping === "kept" ? "Kept in this browser" : fresh ? "This is a sample. Your changes are kept in this browser." : ""}
         </p>
       </aside>
 

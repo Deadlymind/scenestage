@@ -51,6 +51,8 @@ async function openPicture(blob: Blob): Promise<ImageBitmap> {
 export class Files {
   private readonly entries = new Map<string, Entry>();
   private readonly listeners = new Set<() => void>();
+  /** The list of stored files is changed by one at a time. */
+  private listed: Promise<void> = Promise.resolve();
   /** True once this device has refused to keep a file. */
   refused = false;
 
@@ -73,12 +75,20 @@ export class Files {
       throw error;
     }
     try {
-      await writeKey(keyOf(id), { blob: file, name: file.name } satisfies Stored);
-      await writeKey(shelf, [...((await readKey<string[]>(shelf)) ?? []), id]);
+      await this.inTurn(async () => {
+        await writeKey(keyOf(id), { blob: file, name: file.name } satisfies Stored);
+        await writeKey(shelf, [...((await readKey<string[]>(shelf)) ?? []), id]);
+      });
     } catch {
       this.refused = true;
     }
     return id;
+  }
+
+  private inTurn(work: () => Promise<void>): Promise<void> {
+    const done = this.listed.then(work);
+    this.listed = done.catch(() => undefined);
+    return done;
   }
 
   private async open(id: string): Promise<void> {
@@ -116,13 +126,15 @@ export class Files {
   }
 
   /** Throws away stored files that none of these sets use. Files of the last hour stay: another tab may be busy with them. */
-  async tidy(sets: readonly StageSet[], age = 3_600_000): Promise<void> {
-    const used = new Set(sets.flatMap(filesOf));
-    const all = (await readKey<string[]>(shelf)) ?? [];
-    const stay = all.filter((id) => used.has(id) || Number.parseInt(id, 36) > Date.now() - age);
-    if (stay.length === all.length) return;
-    for (const id of all) if (!stay.includes(id)) await removeKey(keyOf(id));
-    await writeKey(shelf, stay);
+  tidy(sets: readonly StageSet[], age = 3_600_000): Promise<void> {
+    return this.inTurn(async () => {
+      const used = new Set(sets.flatMap(filesOf));
+      const all = (await readKey<string[]>(shelf)) ?? [];
+      const stay = all.filter((id) => used.has(id) || Number.parseInt(id, 36) > Date.now() - age);
+      if (stay.length === all.length) return;
+      for (const id of all) if (!stay.includes(id)) await removeKey(keyOf(id));
+      await writeKey(shelf, stay);
+    });
   }
 }
 
