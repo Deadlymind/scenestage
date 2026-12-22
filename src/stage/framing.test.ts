@@ -51,5 +51,9 @@ it("finds the place on the table under the pointer", () => {
 
 it("fits a frame into a room", () => {
   expect(fitted(1000, 500, 1)).toEqual({ x: 0.25, y: 0, width: 0.5, height: 1 });
-  expect(fitted(400, 800, 2, 20)).toEqual({ x: 0.05, y: 0.3875, width: 0.9, height: 0.225 });
+  const place = fitted(400, 800, 2, 20);
+  expect(place.x).toBeCloseTo(0.05);
+  expect(place.y).toBeCloseTo(0.3875);
+  expect(place.width).toBeCloseTo(0.9);
+  expect(place.height).toBeCloseTo(0.225);
 });

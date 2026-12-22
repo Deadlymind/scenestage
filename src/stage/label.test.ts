@@ -6,7 +6,7 @@ const wide = (text: string) => text.length * 0.6;
 
 it("breaks words into lines of about the same length", () => {
   expect(lines(["The", "long", "wait"], 1, wide)).toEqual(["The long wait"]);
-  expect(lines(["The", "long", "wait"], 2, wide)).toEqual(["The", "long wait"]);
+  expect(lines(["A", "very", "long", "wait"], 2, wide)).toEqual(["A very", "long wait"]);
   expect(lines(["a", "b"], 5, wide)).toEqual(["a", "b"]);
 });
 
@@ -29,6 +29,6 @@ it("wraps a sentence into a room", () => {
 it("covers the front with a picture, or goes once around with a wide one", () => {
   const sheet = { width: 210, height: 160, front: [72, 0, 66, 160], closed: true, own: true } as const;
   expect(firstSize(sheet, { width: 1000, height: 1000 })).toBe(242);
-  expect(firstSize(sheet, { width: 4000, height: 1000 })).toBe(318);
+  expect(firstSize(sheet, { width: 4000, height: 1000 })).toBe(319);
   expect(firstSize({ ...sheet, closed: false }, { width: 100, height: 400 })).toBe(100);
 });

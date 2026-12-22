@@ -44,7 +44,7 @@ async function keep(page: Page, stage: string, name: string, width: number, crop
       const pen = copy.getContext("2d") as CanvasRenderingContext2D;
       pen.imageSmoothingQuality = "high";
       pen.drawImage(canvas, from.x * sharp, from.y * sharp, from.width * sharp, from.height * sharp, 0, 0, copy.width, copy.height);
-      const blob = (await new Promise((resolve) => copy.toBlob(resolve, "image/webp", 0.84))) as Blob;
+      const blob = (await new Promise<Blob | null>((resolve) => copy.toBlob(resolve, "image/webp", 0.84))) as Blob;
       return new Promise<string>((resolve) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result).split(",")[1]);

@@ -214,7 +214,7 @@ export function drawLabel(canvas: HTMLCanvasElement, product: Pick<Product, "lab
 export function firstSize(sheet: Sheet, image: { width: number; height: number }): number {
   const [, , width, height] = sheet.front;
   const shape = image.width / image.height;
-  if (sheet.closed && shape > (sheet.width / sheet.height) * 0.8 && shape > 1.6) return Math.min(400, (sheet.width / width) * 100);
+  if (sheet.closed && shape > (sheet.width / sheet.height) * 0.8 && shape > 1.6) return Math.min(400, Math.ceil((sheet.width / width) * 100));
   const cover = Math.max(1, (height * shape) / width);
   return Math.round(Math.min(400, cover * 100));
 }

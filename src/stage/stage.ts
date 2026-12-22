@@ -4,10 +4,8 @@ import {
   AddEquation,
   CustomBlending,
   DirectionalLight,
-
   HalfFloatType,
   LinearFilter,
-
   Mesh,
   NearestFilter,
   NoBlending,

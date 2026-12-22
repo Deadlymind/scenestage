@@ -154,7 +154,7 @@ export type StageSet = {
 export const limits = { products: 6, lamps: 4, angles: 12 } as const;
 
 export const ranges = {
-  lamp: { size: [80, 1500], angle: [-180, 180], height: [5, 88], distance: [350, 3500], power: [0, 300], beam: [15, 160] },
+  lamp: { size: [80, 1500], angle: [-180, 180], height: [5, 88], distance: [350, 3500], power: [0, 600], beam: [15, 160] },
   label: { x: [-100, 100], y: [-100, 100], size: [10, 400], turn: [-180, 180] },
   product: { x: [-400, 400], z: [-400, 400], turn: [-180, 180] },
   backdrop: { light: [0, 150], angle: [-180, 180], size: [100, 400], x: [-100, 100], y: [-100, 100] },

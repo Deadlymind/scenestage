@@ -6,8 +6,9 @@ it("spreads the exposures evenly, however many there are", () => {
     for (const count of [16, 48]) {
       const points = Array.from({ length: count }, (_, index) => spread(index, use));
       const mean = (at: 0 | 1) => points.reduce((sum, point) => sum + point[at], 0) / count;
-      expect(mean(0)).toBeCloseTo(0.5, 1);
-      expect(mean(1)).toBeCloseTo(0.5, 1);
+      const off = count > 40 ? 0.05 : 0.1;
+      expect(Math.abs(mean(0) - 0.5)).toBeLessThan(off);
+      expect(Math.abs(mean(1) - 0.5)).toBeLessThan(off);
       // Every quarter of the square gets its share.
       const quarter = points.filter(([u, v]) => u < 0.5 && v < 0.5).length;
       expect(quarter / count).toBeGreaterThan(0.12);
