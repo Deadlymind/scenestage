@@ -1,6 +1,5 @@
 // What the studio keeps on this device, by name.
-import { readKey, removeKey } from "@/kit";
-import { asideOf } from "@/kit/keep";
+import { asideOf, readKey, removeKey } from "@/kit";
 import { handoverKey } from "@/handover";
 import { forgetLook } from "@/look";
 import { ownKey } from "@/look-script";
@@ -31,7 +30,6 @@ export function rememberOwn(own: boolean): void {
 /** Forgets the set, its files and every choice that was made for the next visit. */
 export async function clearWork(): Promise<void> {
   await removeKey(draftKey);
-  await removeKey(asideOf(draftKey));
   await removeKey(handoverKey);
   await files.tidy([], 0);
   rememberOwn(false);

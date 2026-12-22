@@ -390,16 +390,17 @@
 .panel:focus-visible {
   outline-offset: -4px;
 }
-/* The gels share the width, and a name that is too long for its place breaks. */
+/* The gels share the width, with room for a name below them. */
 .panel .gels {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(3rem, auto));
+  grid-template-columns: repeat(6, minmax(0, 3rem));
   justify-content: space-between;
+  padding-block-end: 1.6rem;
 }
-.panel .gel-name {
-  text-align: center;
-  overflow-wrap: anywhere;
-  hyphens: auto;
+.panel .gel-strip {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 .panel-hint {
   padding-block: 1.1rem;

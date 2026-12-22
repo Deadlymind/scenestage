@@ -120,9 +120,6 @@
   .hero-gels .gel:has(:checked) .gel-name {
     opacity: 1;
   }
-  .hero-gels:has(.gel:hover) .gel:not(:hover) .gel-name {
-    opacity: 0;
-  }
 }
 /* Handles over the lamps and the products. */
 .grip-lamp,
@@ -584,6 +581,7 @@ html:not([lang="en"]) .hero h1 {
   .hero-desk {
     gap: 0.75rem;
     max-width: 6.5rem;
+    margin-inline-end: calc(1rem - var(--edge));
     padding-block: 0.9rem 0.6rem;
   }
   .hero-gels {
@@ -602,7 +600,7 @@ html:not([lang="en"]) .hero h1 {
     height: 4.25rem;
   }
   .hero-print {
-    inset-inline-end: calc(var(--edge) + 7.25rem);
+    inset-inline-end: 8.25rem;
     inset-block-end: 0.75rem;
   }
   .print {
@@ -656,6 +654,9 @@ html:not([lang="en"]) .hero h1 {
 @media (max-width: 560px) {
   .hero-gels {
     max-width: 11.5rem;
+  }
+  .hero-gels .gel-name {
+    display: none;
   }
   .hero-more .btn {
     width: 100%;

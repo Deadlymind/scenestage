@@ -337,11 +337,7 @@ canvas {
 .gel {
   position: relative;
   display: grid;
-  gap: 0.25rem;
-  justify-items: center;
   cursor: pointer;
-  font-size: 0.875rem;
-  line-height: 1.2;
 }
 .gel input {
   position: absolute;
@@ -369,6 +365,30 @@ canvas {
   outline: 3px solid var(--mark);
   outline-offset: 5px;
 }
+/* One name at a time below the strips: of the one that is pointed at, or of the chosen one.
+   In some languages they are twice as wide as a strip. */
+.gel-name {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+[dir="rtl"] .gel-name {
+  translate: 50% 0;
+}
+.gel:is(:hover, :has(:checked), :has(:focus-visible)) .gel-name {
+  opacity: 1;
+}
+.gels:has(.gel:hover) .gel:not(:hover) .gel-name {
+  opacity: 0;
+}
 /* On a large screen the strips hang from the rail. A name comes out when a strip is touched. */
 @media (min-width: 900px) and (min-height: 500px) {
   .hanging {
@@ -386,8 +406,6 @@ canvas {
     background: var(--mark);
   }
   .hanging .gel-name {
-    position: absolute;
-    z-index: 2;
     inset-inline-start: calc(100% + 0.8rem);
     inset-block-start: 50%;
     padding: 0.3rem 0.6rem;
@@ -395,13 +413,9 @@ canvas {
     background: var(--mark);
     color: var(--under);
     font-weight: 600;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.15s;
   }
-  .hanging :is(.gel:hover, .gel:has(:focus-visible)) .gel-name {
-    opacity: 1;
+  .hanging .gel:where(:not(:hover, :has(:focus-visible))) .gel-name {
+    opacity: 0;
   }
 }
 /* In a low window they are smaller, so that all six find room. */
@@ -418,11 +432,6 @@ canvas {
 @media (max-width: 899.98px), (max-height: 499.98px) {
   .gels {
     flex-wrap: wrap;
-  }
-}
-@media (max-width: 560px) {
-  .gels .gel-name {
-    display: none;
   }
 }
 

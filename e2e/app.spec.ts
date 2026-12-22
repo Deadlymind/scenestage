@@ -359,6 +359,21 @@ test.describe("without 3D", () => {
     await expect(number(page, "Size")).toHaveValue("109");
   });
 
+  test("brings the last set back when another one came from the guide", async ({ page }) => {
+    await enter(page);
+    await field(page, "Name").fill("Before");
+    await expect(page.getByText("Kept in this browser")).toBeVisible();
+    await page.goto("/guide/");
+    await page.locator('[data-lesson="soft"]').getByRole("link", { name: "Open this set in the studio" }).click();
+    await expect(page.getByText("The set from the other page is on the table.")).toBeVisible();
+    // A change in between: the way back leads to the old set, and not just to the step before.
+    await tab(page, "Light");
+    await panel(page).getByRole("radio", { name: "Mint" }).check({ force: true });
+    await page.getByRole("button", { name: "Bring it back" }).click();
+    await page.getByRole("button", { name: "Bottle", exact: true }).first().click();
+    await expect(field(page, "Name")).toHaveValue("Before");
+  });
+
   test("builds, copies, moves and removes products", async ({ page }) => {
     await enter(page);
     const tiles = panel(page).locator(".tiles .tile:not(.tile-add)");
@@ -568,7 +583,7 @@ test("the studio holds long words and turns around for Arabic", async ({ page })
     await enter(page, `/editor/?lang=${lang}`);
     await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
     await settle(page, 700);
-    for (const name of width < 700 ? ["products", "light", "camera"] : width < 900 ? ["products", "light", "paper", "camera"] : ["products"]) {
+    for (const name of width < 700 ? ["products", "light", "camera"] : width < 900 ? ["products", "light", "paper", "camera"] : width < 1200 ? ["products", "paper"] : ["products"]) {
       await press(page.locator(`#tab-${name}`));
       for (const wide of await overflow(page)) found.push(`${lang} ${width} ${name}: ${wide}`);
       await shoot(page, `studio-${lang}-${width}-${name}`);

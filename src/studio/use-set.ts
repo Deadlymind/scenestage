@@ -74,7 +74,7 @@ export function useSet(): OpenSet {
       // The last set is one step back, so nothing is lost.
       reset(old);
       set(first);
-      toast(t("The set from the other page is on the table."), { id: "handed", description: t("Your last set is one step back."), action: { label: t("Bring it back"), onClick: history.undo } });
+      toast(t("The set from the other page is on the table."), { id: "handed", description: t("Your last set is one step back."), action: { label: t("Bring it back"), onClick: () => set(old) } });
     } else reset(first);
     setMine(Boolean(handed ?? old));
     setSampled(!(handed ?? old));
@@ -83,7 +83,7 @@ export function useSet(): OpenSet {
     await fetchFiles(first);
     const others = [old, await setAside()].filter((one) => one !== null);
     await files.tidy([first, ...others]).catch(() => undefined);
-  }, [look, room, reset, set, history.undo, fetchFiles]);
+  }, [look, room, reset, set, fetchFiles]);
 
   useEffect(() => {
     if (!draft.ready || started.current) return;
