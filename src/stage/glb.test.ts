@@ -38,6 +38,10 @@ it("rejects what is not a GLB, and files that need other files", () => {
   expect(() => checkGLB(model({ images: [{ uri: "https://example.com/test.png" }] }))).toThrow(/External/);
 });
 
+it("says what to do when the definition makes no sense", () => {
+  for (const changes of [{ meshes: [null] }, { meshes: [{ primitives: 5 }] }, { nodes: [{ mesh: 0, children: 1 }] }, { scenes: [null] }, { images: [null] }]) expect(() => checkGLB(model(changes))).toThrow(/Export the model again/);
+});
+
 it("finds damaged chunks, circles in the scene and compressed models", () => {
   const bytes = model();
   new DataView(bytes).setUint32(bytes.byteLength - 44, 256, true);

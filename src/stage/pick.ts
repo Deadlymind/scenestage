@@ -1,29 +1,35 @@
 // Finds the product under the pointer, without asking the graphics card.
 import { project, unit, type View } from "./framing";
-import { sizeOf, standing } from "./measure";
+import { isRound, sidesOf, sizeOf, standing } from "./measure";
 import type { Product, StageSet } from "./set";
 
 export type Area = { left: number; top: number; right: number; bottom: number; depth: number };
 
+/** The outline of a product on the table around its own place, after the table has turned. */
+function outline(product: Product, table = 0): (readonly [x: number, z: number])[] {
+  const [left, right] = sidesOf(product);
+  const half = sizeOf(product).depth / 2;
+  const angle = ((product.turn + table) * Math.PI) / 180;
+  const turned = (x: number, z: number) => [x * Math.cos(angle) + z * Math.sin(angle), z * Math.cos(angle) - x * Math.sin(angle)] as const;
+  if (!isRound(product.kind) && product.kind !== "mug") return [turned(left, -half), turned(left, half), turned(right, -half), turned(right, half)];
+  const circle = Array.from({ length: 12 }, (_, step) => [Math.sin((step * Math.PI) / 6) * half, Math.cos((step * Math.PI) / 6) * half] as const);
+  return product.kind === "mug" ? [...circle, turned(right, 0)] : circle;
+}
+
 /** The part of the picture that a product covers, in shares of its size. */
 export function areaOf(product: Product, set: Pick<StageSet, "camera">, eye: View): Area {
-  const size = sizeOf(product);
   const { x, z } = standing(product, set.camera.turn);
-  const angle = ((product.turn + set.camera.turn) * Math.PI) / 180;
-  const round = product.kind === "bottle" || product.kind === "can" || product.kind === "vase";
+  const top = sizeOf(product).height / unit;
   const area: Area = { left: 1e9, top: 1e9, right: -1e9, bottom: -1e9, depth: 0 };
-  const corners = round ? 12 : 4;
-  for (let corner = 0; corner < corners; corner++) {
-    const [a, b] = round ? [(Math.sin((corner / corners) * Math.PI * 2) * size.width) / 2, (Math.cos((corner / corners) * Math.PI * 2) * size.width) / 2] : [((corner % 2 ? 1 : -1) * size.width) / 2, ((corner < 2 ? 1 : -1) * size.depth) / 2];
-    const px = x + (a * Math.cos(angle) + b * Math.sin(angle)) / unit;
-    const pz = z + (-a * Math.sin(angle) + b * Math.cos(angle)) / unit;
-    for (const y of [0, size.height / unit]) {
-      const at = project(eye, [px, y, pz]);
+  const edge = outline(product, set.camera.turn);
+  for (const [a, b] of edge) {
+    for (const y of [0, top]) {
+      const at = project(eye, [x + a / unit, y, z + b / unit]);
       area.left = Math.min(area.left, at.x);
       area.right = Math.max(area.right, at.x);
       area.top = Math.min(area.top, at.y);
       area.bottom = Math.max(area.bottom, at.y);
-      area.depth += at.depth / (corners * 2);
+      area.depth += at.depth / (edge.length * 2);
     }
   }
   return area;
@@ -40,15 +46,8 @@ export function productAt(set: StageSet, eye: View, x: number, y: number): Produ
   return best?.product ?? null;
 }
 
-/** How far the products reach on the table, for finding a free place. */
+/** How far the products reach on the table, for finding a free place. There has to be one at least. */
 export function widest(set: Pick<StageSet, "products">): { left: number; right: number } {
-  let [left, right] = [0, 0];
-  for (const product of set.products) {
-    const { width, depth } = sizeOf(product);
-    const angle = (product.turn * Math.PI) / 180;
-    const half = (Math.abs(width * Math.cos(angle)) + Math.abs(depth * Math.sin(angle))) / 2;
-    left = Math.min(left, product.x - half);
-    right = Math.max(right, product.x + half);
-  }
-  return { left, right };
+  const all = set.products.flatMap((product) => outline(product).map(([x]) => product.x + x));
+  return { left: Math.min(...all), right: Math.max(...all) };
 }

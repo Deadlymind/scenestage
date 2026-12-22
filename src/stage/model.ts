@@ -12,7 +12,6 @@ export type Model = {
   triangles: number;
   /** Width, height and depth, the longest being 1. */
   shape: readonly [number, number, number];
-  dispose: () => void;
 };
 
 /** A model without any material counts as rough metal, which hardly anybody wants. It gets the look of clay. */
@@ -78,8 +77,5 @@ export async function openModel(blob: Blob): Promise<Model> {
     },
     triangles,
     shape: [share(size.x), share(size.y), share(size.z)],
-    dispose() {
-      for (const each of opened.scenes) release(each);
-    },
   };
 }

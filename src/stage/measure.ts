@@ -25,7 +25,13 @@ export function sizeOf(product: Product): Size {
   return { width: w * scale, height: h * scale, depth: d * scale };
 }
 
-const isRound = (kind: Product["kind"]) => kind === "bottle" || kind === "can" || kind === "vase";
+export const isRound = (kind: Product["kind"]): boolean => kind === "bottle" || kind === "can" || kind === "vase";
+/** How far a product reaches to the left and to the right of its place. The handle of a mug is on one side only. */
+export function sidesOf(product: Product): readonly [left: number, right: number] {
+  const { width } = sizeOf(product);
+  const right = product.kind === "mug" ? width - product.dims.width / 2 : width / 2;
+  return [right - width, right];
+}
 
 /** The upright cylinder around the turntable's axis that holds everything, whichever way it turns. */
 export function boundsOf(set: Pick<StageSet, "products">): Bounds {
@@ -39,18 +45,8 @@ export function boundsOf(set: Pick<StageSet, "products">): Bounds {
       continue;
     }
     const angle = (product.turn * Math.PI) / 180;
-    for (const [sx, sz] of [
-      [-1, -1],
-      [-1, 1],
-      [1, -1],
-      [1, 1],
-    ]) {
-      // The handle of a mug reaches out on one side only.
-      const right = product.kind === "mug" ? size.width - product.dims.width / 2 : size.width / 2;
-      const x = sx > 0 ? right : right - size.width;
-      const z = (sz * size.depth) / 2;
-      radius = Math.max(radius, Math.hypot(product.x + x * Math.cos(angle) + z * Math.sin(angle), product.z - x * Math.sin(angle) + z * Math.cos(angle)));
-    }
+    for (const x of sidesOf(product))
+      for (const z of [-size.depth / 2, size.depth / 2]) radius = Math.max(radius, Math.hypot(product.x + x * Math.cos(angle) + z * Math.sin(angle), product.z - x * Math.sin(angle) + z * Math.cos(angle)));
   }
   return { radius: Math.max(radius, 20) / unit, height: Math.max(height, 10) / unit };
 }

@@ -20,6 +20,20 @@ it("puts new products next to the others, never into them", () => {
   expect(left + right).toBeCloseTo(0);
 });
 
+it("counts the handle of a mug, on the side where it is", () => {
+  const mug = product("mug");
+  const { left, right } = widest({ products: [mug] });
+  expect(left).toBeCloseTo(-mug.dims.width / 2);
+  expect(right).toBeGreaterThan(mug.dims.width / 2 + 15);
+  const turned = widest({ products: [{ ...mug, turn: 180 }] });
+  expect(turned.left).toBeCloseTo(-right);
+  expect(turned.right).toBeCloseTo(-left);
+  // The frame around the chosen mug holds all of it, and no more.
+  const set = staged([mug], "studio", "bright", { tilt: 0, lens: 135 });
+  const area = areaOf(mug, set, view(set.camera, boundsOf(set), 1));
+  expect((area.right - 0.5) / (0.5 - area.left)).toBeCloseTo(right / -left, 1);
+});
+
 it("copies a product without sharing its id", () => {
   const one = addProduct(empty, product("can", { body: "#FF0000" }));
   const twice = copyProduct(one, one.products[0].id);

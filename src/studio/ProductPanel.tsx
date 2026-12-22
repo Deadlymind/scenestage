@@ -2,7 +2,7 @@
 // Everything about the things on the table.
 import { Copy, FolderOpen, Plus, Trash2 } from "lucide-react";
 import { useRef } from "react";
-import { plural, t } from "@/i18n";
+import { locale, plural, t } from "@/i18n";
 import { KindIcon } from "@/parts/KindIcon";
 import { placeBy } from "@/parts/place";
 import { Range } from "@/parts/range";
@@ -117,7 +117,7 @@ function Settings({ product, full, missing, onOpen, onCopy, onRemove, onChange, 
         <Group title="Colours">
           <Switch name="Material tint" checked={product.tint !== null} onChange={(on) => change({ tint: on ? product.body : null })} />
           {product.tint !== null ? <Colour name="Paint" value={product.tint} onChange={(tint) => change({ tint, body: tint }, "tint")} /> : null}
-          {model ? <p className="fine">{plural(model.triangles, "{number} triangle", "{number} triangles", { number: model.triangles.toLocaleString() })}</p> : null}
+          {model ? <p className="fine">{plural(model.triangles, "{number} triangle", "{number} triangles", { number: model.triangles.toLocaleString(locale(), { numberingSystem: "latn" }) })}</p> : null}
           {product.file && missing.includes(product.file) ? (
             <>
               <p className="fine">This file is no longer on this device. Choose it again.</p>

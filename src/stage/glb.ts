@@ -46,6 +46,15 @@ const embedded = /^data:(image\/(webp|png|jpeg|avif)|application\/(octet-stream|
 
 /** Throws a StageError with a sentence for the visitor, or returns the number of triangles on show. */
 export function checkGLB(bytes: ArrayBuffer): number {
+  try {
+    return check(bytes);
+  } catch (error) {
+    // Something in the definition is not what the format says.
+    throw error instanceof StageError ? error : new StageError("Invalid GLB scene definition. Export the model again.");
+  }
+}
+
+function check(bytes: ArrayBuffer): number {
   if (bytes.byteLength > heaviest) throw new StageError("Choose a GLB file no larger than 60 MB.");
   if (bytes.byteLength < 24) throw new StageError("Choose a binary glTF 2.0 file (.glb).");
   const view = new DataView(bytes);
