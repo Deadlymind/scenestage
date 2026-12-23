@@ -10,8 +10,9 @@ const tipped = (width: number, height: number, depth: number, lean: number): Siz
 };
 /** Proportions of the built-in models. */
 export const proportions = { camera: [3.38, 2.24, 1.88], headset: [3.24, 2.9, 1.3], vase: [1.63, 2.505, 1.63] } as const;
-/** How far the handle of a mug reaches out. */
+/** How far the middle of a mug's handle reaches out, and how thick it is on both sides of that. */
 export const handle = (height: number): number => clamp(height * 0.29, 20, 34);
+export const grip = 4.3;
 
 export function sizeOf(product: Product): Size {
   const { kind, dims } = product;
@@ -19,7 +20,7 @@ export function sizeOf(product: Product): Size {
   if (kind === "bottle" || kind === "can") return { width, height, depth: width };
   if (kind === "box") return { width, height, depth };
   if (kind === "phone" || kind === "book") return tipped(width, height, depth, lean);
-  if (kind === "mug") return { width: width + handle(height), height, depth: width };
+  if (kind === "mug") return { width: width + handle(height) + grip, height, depth: width };
   const [w, h, d] = kind === "model" ? product.shape : proportions[kind];
   const scale = size / Math.max(w, h, d);
   return { width: w * scale, height: h * scale, depth: d * scale };

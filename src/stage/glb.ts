@@ -58,8 +58,9 @@ function check(bytes: ArrayBuffer): number {
   if (bytes.byteLength > heaviest) throw new StageError("Choose a GLB file no larger than 60 MB.");
   if (bytes.byteLength < 24) throw new StageError("Choose a binary glTF 2.0 file (.glb).");
   const view = new DataView(bytes);
-  if (view.getUint32(0, true) !== magic || view.getUint32(4, true) !== 2 || view.getUint32(8, true) !== bytes.byteLength || view.getUint32(16, true) !== jsonChunk)
-    throw new StageError("Choose a binary glTF 2.0 file (.glb).");
+  if (view.getUint32(0, true) !== magic || view.getUint32(4, true) !== 2) throw new StageError("Choose a binary glTF 2.0 file (.glb).");
+  if (view.getUint32(8, true) > bytes.byteLength) throw new StageError("This GLB file is not complete. Copy it or export it again.");
+  if (view.getUint32(8, true) !== bytes.byteLength || view.getUint32(16, true) !== jsonChunk) throw new StageError("Choose a binary glTF 2.0 file (.glb).");
   const size = view.getUint32(12, true);
   if (size > bytes.byteLength - 20 || size > 8_000_000) throw new StageError("Invalid or unusually large scene definition.");
   const doc = definition(new Uint8Array(bytes, 20, size));

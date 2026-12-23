@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { balance, linear, lit, room, seen } from "./light";
-import { looks, staged } from "./looks";
+import { light, looks, staged } from "./looks";
 import { boundsOf } from "./measure";
 import { type LookId, lookIds, product, readSet, type StageSet } from "./set";
 
@@ -60,6 +60,15 @@ it("lights white paper in front of the products neither grey nor burnt out in a 
     expect(bright, id).toBeGreaterThan(0.6);
     expect(bright, id).toBeLessThan(1.5);
   }
+});
+
+it("gives every lamp an id of its own, also after one was removed", () => {
+  const set = staged([product("bottle")], "arctic");
+  expect(set.lamps.map(({ id }) => id)).toEqual(["lamp-1", "lamp-2"]);
+  const alone = { ...set, lamps: set.lamps.slice(1) };
+  // The one that is left keeps its name, so it stays chosen.
+  expect(light(alone, "mint").lamps.map(({ id }) => id)).toEqual(["lamp-2", "lamp-1"]);
+  for (const id of lookIds) expect(new Set(light(alone, id).lamps.map((lamp) => lamp.id)).size).toBe(looks[id].recipe.bright.lamps.length);
 });
 
 it("makes sets that survive being stored", () => {

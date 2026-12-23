@@ -3,20 +3,20 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { toast, useIntake } from "@/kit";
-import { complain } from "@/parts/complain";
+import { isModel, openModels, openPictures, tellLeft } from "@/parts/open-files";
 import { usePicker } from "@/parts/use-picker";
 import { files, modelTypes, pictureTypes } from "@/stage/files";
-import { firstSize } from "@/stage/label";
-import { limits, type Product, product, type StageSet } from "@/stage/set";
-import { sheetOf } from "@/stage/sheet";
-import { addProduct, changeBackdrop, changeLabel, changeProduct } from "./changes";
+import { turns } from "@/stage/pause";
+import { limits, type StageSet } from "@/stage/set";
+import { arrange, type Place, roomForModels, roomForPictures } from "./arrivals";
+import { changeProduct } from "./changes";
 
 type Doing = {
   set: StageSet;
   change: (next: (before: StageSet) => StageSet) => void;
   /** False while the last set is still being fetched. */
   open: boolean;
-  /** Only the sample is on the table. Nobody needs it once their own model is here. */
+  /** Only the sample is on the table. */
   fresh: boolean;
   /** The product that is chosen, which gets the next picture. */
   picked: string | null;
@@ -27,20 +27,21 @@ type Doing = {
 };
 export type Opening = {
   /** Have to be somewhere on the page. */
-  fields: readonly [any: ReactNode, model: ReactNode];
-  /** Asks for a model or a picture. */
+  fields: readonly ReactNode[];
+  /** Asks for models and pictures. */
   ask: () => void;
-  /** Asks for a model: a new one, or a new file for a product that is there. */
+  /** Asks for models: new ones, or a new file for a product that is there. */
   askModel: (instead?: string) => void;
   labelWith: (id: string, file: File) => void;
   backdropWith: (file: File) => void;
 };
+/** Files that came in together, and what the visitor was working on then. */
+type Batch = { arrived: readonly File[]; to: Omit<Place, "fresh"> };
 
 /** A file that could not be stored is gone with the tab. Nobody should find that out tomorrow. */
 const warn = () => {
   if (files.refused) toast.error(t("This browser could not keep the file."), { id: "refused", description: t("It is there until you close the tab.") });
 };
-const takesLabel = (one: Product | undefined): one is Product => one !== undefined && sheetOf(one.kind, one.dims) !== null;
 
 export function useFiles({ set, change, open, fresh, picked, onPaper, pick, showPaper }: Doing): Opening {
   // Reading a large file takes a while. What counts is the set as it is afterwards.
@@ -48,76 +49,67 @@ export function useFiles({ set, change, open, fresh, picked, onPaper, pick, show
   useEffect(() => {
     now.current = { set, fresh };
   });
+  // Two drops in a row are worked off one after the other, so that neither takes the place of the other.
+  const [inTurn] = useState(turns);
 
-  const openModel = async (file: File, instead?: string) => {
-    try {
-      if (!instead && !now.current.fresh && now.current.set.products.length >= limits.products) {
-        toast.error(t("There is room for {count} products. Remove one first.", { count: limits.products }));
-        return;
-      }
-      const id = await files.add(file);
-      const model = files.model(id);
-      if (!model) return;
-      warn();
-      const name = file.name.replace(/\.glb$/i, "");
-      if (instead) {
-        change((before) => changeProduct(before, instead, { file: id, name, shape: model.shape }));
-        return;
-      }
-      const added = product("model", { file: id, name, shape: model.shape });
-      const alone = now.current.fresh;
-      change((before) => addProduct(alone ? { ...before, products: [] } : before, added));
-      pick(added.id);
-    } catch (error) {
-      complain("This model could not be opened.", error, "Could not read this model. Check that it is an uncompressed GLB with embedded textures.");
+  const bring = async ({ arrived, to }: Batch) => {
+    const place = (): Place => ({ ...to, fresh: now.current.fresh });
+    const models = await openModels(arrived.filter(isModel), roomForModels(now.current.set, place()));
+    const { set: soon } = arrange(now.current.set, models.opened, [], place());
+    const pictures = await openPictures(arrived.filter((file) => !isModel(file)), roomForPictures(soon, place()));
+    const left = [...models.left, ...pictures.left];
+    if (!models.opened.length && !pictures.opened.length) {
+      if (left.length) toast.error(t("There is room for {count} products. Remove one first.", { count: limits.products }));
+      return;
     }
+    warn();
+    const there = place();
+    const arranged = arrange(now.current.set, models.opened, pictures.opened, there);
+    change((before) => arrange(before, models.opened, pictures.opened, there).set);
+    // The next files may be here before the page is drawn again.
+    now.current = { set: arranged.set, fresh: false };
+    if (arranged.show === "paper") showPaper();
+    else if (arranged.show) pick(arranged.show.product);
+    tellLeft([...left, ...arranged.left]);
   };
-  const openPicture = async (file: File, onto: Product | "backdrop") => {
-    try {
-      const id = await files.add(file);
-      const picture = files.picture(id);
-      if (!picture) return;
-      warn();
-      const sheet = onto === "backdrop" ? null : sheetOf(onto.kind, onto.dims);
-      if (onto === "backdrop" || !sheet) {
-        change((before) => changeBackdrop(before, { kind: "picture", picture: id, size: 100, x: 0, y: 0 }));
-        showPaper();
-        return;
-      }
-      change((before) => changeLabel(before, onto.id, { art: "picture", picture: id, size: firstSize(sheet, picture), x: 0, y: 0, turn: 0 }));
-      pick(onto.id);
-    } catch (error) {
-      complain("This picture could not be opened.", error, "Save it as PNG or JPEG and try again.");
-    }
+  const replace = async (file: File, id: string) => {
+    const { opened } = await openModels([file], 1);
+    if (!opened.length) return;
+    warn();
+    const [{ file: stored, name, shape }] = opened;
+    change((before) => changeProduct(before, id, { file: stored, name, shape }));
   };
 
-  // A file from another app can be here before the last set is back on the table. Then it waits.
-  const [waiting, setWaiting] = useState<File | null>(null);
+  // Files from another app can be here before the last set is back on the table. Then they wait.
+  const [waiting, setWaiting] = useState<readonly Batch[]>([]);
+  const to = { picked, onPaper };
   const intake = useIntake({
     accept: `${modelTypes},${pictureTypes}`,
+    multiple: true,
     dropText: t("Drop a 3D model to put it on the table, or a picture for the label"),
-    onFiles: ([file]) => setWaiting(file),
+    onFiles: (arrived) => setWaiting((before) => [...before, { arrived, to }]),
   });
   useEffect(() => {
-    if (!open || !waiting) return;
-    setWaiting(null);
-    if (/\.glb$/i.test(waiting.name)) void openModel(waiting);
-    else void openPicture(waiting, onPaper ? "backdrop" : ([set.products.find(({ id }) => id === picked), ...set.products].find(takesLabel) ?? "backdrop"));
+    if (!open || !waiting.length) return;
+    setWaiting([]);
+    for (const batch of waiting) void inTurn(() => bring(batch));
   });
 
-  const instead = useRef<string | undefined>(undefined);
-  const models = usePicker(modelTypes, (file) => void openModel(file, instead.current));
+  const replaced = useRef("");
+  const models = usePicker(modelTypes, (arrived) => void inTurn(() => bring({ arrived, to })), true);
+  const model = usePicker(modelTypes, ([file]) => void inTurn(() => replace(file, replaced.current)));
   return {
-    fields: [intake.field, models.field],
+    fields: [intake.field, models.field, model.field],
     ask: intake.pick,
-    askModel: (id) => {
-      instead.current = id;
-      models.pick();
+    askModel: (instead) => {
+      if (instead === undefined) {
+        models.pick();
+        return;
+      }
+      replaced.current = instead;
+      model.pick();
     },
-    labelWith: (id, file) => {
-      const one = set.products.find((each) => each.id === id);
-      if (one) void openPicture(file, one);
-    },
-    backdropWith: (file) => void openPicture(file, "backdrop"),
+    labelWith: (id, file) => void inTurn(() => bring({ arrived: [file], to: { picked: id, onPaper: false } })),
+    backdropWith: (file) => void inTurn(() => bring({ arrived: [file], to: { picked: null, onPaper: true } })),
   };
 }

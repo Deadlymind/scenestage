@@ -39,7 +39,7 @@ type Props = {
 
 export function PaperPanel({ set, onLook, onDark, onChange, onFloor, onPicture }: Props) {
   useLocale();
-  const { field, pick } = usePicker(pictureTypes, onPicture);
+  const { field, pick } = usePicker(pictureTypes, ([file]) => onPicture(file));
   const { backdrop, floor } = set;
   const range = ranges.backdrop;
   return (

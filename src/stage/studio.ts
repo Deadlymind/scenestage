@@ -146,7 +146,10 @@ export class Studio {
   private held = 0;
   private readonly inTurn = turns();
   private waiting = false;
-  private flight: { landed: () => boolean; since: number; work: number } | null = null;
+  /** Exposures on their way. `since` is when they were ordered, unless that says nothing about the speed of this device. */
+  private flight: { landed: () => boolean; since: number | null; work: number } | null = null;
+  /** What is done with them once they are drawn. */
+  private due: { live: Live; work: () => void } | null = null;
   /** How much this device exposes within the time of one frame, see `cost`. */
   private pace = hasChip() ? 1.8 : 0.1;
   private measured = false;
@@ -161,6 +164,7 @@ export class Studio {
     this.stage.canvas.addEventListener("webglcontextrestored", () => {
       this.translated.clear();
       this.current = null;
+      this.due = null;
       for (const live of this.lives) live.touch();
     });
     files.onReady(() => {
@@ -168,7 +172,7 @@ export class Studio {
     });
     // A tab out of sight draws nothing. That pause must not look like a slow device.
     document.addEventListener("visibilitychange", () => {
-      this.flight = null;
+      if (this.flight) this.flight.since = null;
     });
   }
 
@@ -180,6 +184,7 @@ export class Studio {
   leave(live: Live): void {
     this.lives.delete(live);
     if (this.current?.live === live) this.current = null;
+    if (this.due?.live === live) this.due = null;
   }
 
   wake(): void {
@@ -195,19 +200,31 @@ export class Studio {
         this.wake();
         return;
       }
-      this.learn(performance.now() - this.flight.since, this.flight.work);
+      if (this.flight.since !== null) this.learn(performance.now() - this.flight.since, this.flight.work);
       this.flight = null;
     }
-    const live = this.next();
+    const { due } = this;
+    this.due = null;
+    const live = due?.live ?? this.next();
     if (!live) return;
     try {
-      this.work(live);
+      if (due) due.work();
+      else this.work(live);
     } catch (error) {
       // One broken picture must not stop the others.
       live.fail(error);
     }
     this.wake();
   };
+
+  /**
+   * Whatever needs the finished exposures, such as copying them into the page. A quick device has them within the same frame.
+   * On a slow one the page would stand still until they are drawn, so it looks again in every frame and goes on meanwhile.
+   */
+  private finish(live: Live, work: () => void): void {
+    if (this.pace < slow) this.due = { live, work };
+    else work();
+  }
 
   /** Finds out how much this device can do in a frame. */
   private learn(took: number, work: number): void {
@@ -267,8 +284,10 @@ export class Studio {
       if (!this.put(live, scale)) return;
       live.dirty = false;
       this.expose(count, count, each);
-      this.stage.develop(live.pen);
-      live.report("quick");
+      this.finish(live, () => {
+        this.stage.develop(live.pen);
+        live.report("quick");
+      });
       return;
     }
     // Fine: more work at a time, because nothing moves any more. A slow device takes a
@@ -284,14 +303,15 @@ export class Studio {
       if (!this.put(live, scale)) return;
     }
     this.expose(Math.max(1, Math.min(goal - this.stage.count, Math.floor((this.pace * 1.4) / each))), goal, each);
-    if (this.stage.count >= Math.min(8, goal)) this.stage.develop(live.pen);
-    if (scale === 1 && this.stage.count >= Math.min(live.goal, goal)) live.report("fine");
-    if (this.stage.count < goal) return;
-    if (scale < 1) {
-      live.plan = this.plan(live, size, 1);
-      return;
-    }
-    live.done = true;
+    this.finish(live, () => {
+      // Something has changed since these were ordered. The next picture is on its way.
+      if (live.dirty) return;
+      if (this.stage.count >= Math.min(8, goal)) this.stage.develop(live.pen);
+      if (scale === 1 && this.stage.count >= Math.min(live.goal, goal)) live.report("fine");
+      if (this.stage.count < goal) return;
+      if (scale < 1) live.plan = this.plan(live, size, 1);
+      else live.done = true;
+    });
   }
 
   private plan(live: Live, size: number, wanted: number): Plan {
@@ -339,6 +359,7 @@ export class Studio {
         while (this.waiting) await pause(8);
         await this.landed();
         this.flight = null;
+        this.due = null;
         return work();
       });
     } finally {

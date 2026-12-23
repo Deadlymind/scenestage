@@ -3,12 +3,13 @@
 // all the time, only has to name it.
 import { readKey, removeKey, writeKey } from "@/kit";
 import { StageError } from "./errors";
+import { type Ground, groundOf } from "./ground";
 import type { Model } from "./model";
 import { turns } from "./pause";
 import { filesOf, newId, type StageSet } from "./set";
 
 type Stored = { blob: Blob; name: string };
-type Entry = Stored & { picture?: ImageBitmap; model?: Model; opening?: Promise<void> };
+type Entry = Stored & { picture?: ImageBitmap; ground?: Ground; model?: Model; opening?: Promise<void> };
 const shelf = "scenestage-files";
 const keyOf = (id: string) => `scenestage-file-${id}`;
 
@@ -47,6 +48,17 @@ async function openPicture(blob: Blob): Promise<ImageBitmap> {
   const smaller = await createImageBitmap(picture, { resizeWidth: Math.max(1, Math.round(picture.width * scale)), resizeHeight: Math.max(1, Math.round(picture.height * scale)), resizeQuality: "high" });
   picture.close();
   return smaller;
+}
+
+function around(picture: ImageBitmap): Ground {
+  const side = 32;
+  const canvas = document.createElement("canvas");
+  canvas.width = side;
+  canvas.height = side;
+  const pen = canvas.getContext("2d", { willReadFrequently: true });
+  if (!pen) return "full";
+  pen.drawImage(picture, 0, 0, side, side);
+  return groundOf(pen.getImageData(0, 0, side, side).data, side, side);
 }
 
 export class Files {
@@ -97,7 +109,11 @@ export class Files {
     if (!entry || entry.picture || entry.model) return;
     entry.opening ??= (async () => {
       if (isModel(entry.name)) entry.model = await (await import("./model")).openModel(entry.blob);
-      else entry.picture = await openPicture(entry.blob);
+      else {
+        const picture = await openPicture(entry.blob);
+        entry.ground = around(picture);
+        entry.picture = picture;
+      }
       for (const listener of this.listeners) listener();
     })().finally(() => {
       entry.opening = undefined;
@@ -107,6 +123,10 @@ export class Files {
 
   picture(id: string | null): ImageBitmap | null {
     return (id && this.entries.get(id)?.picture) || null;
+  }
+  /** What lies around the edge of a picture that is open. */
+  ground(id: string | null): Ground {
+    return (id && this.entries.get(id)?.ground) || "full";
   }
   model(id: string | null): Model | null {
     return (id && this.entries.get(id)?.model) || null;

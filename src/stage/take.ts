@@ -1,7 +1,7 @@
 // Everything that leaves the studio as a file: a picture, a film, a page that
 // turns the product, and a ZIP with a whole list of pictures.
 import { t } from "@/i18n";
-import { fileName } from "@/kit";
+import { fileName, picture } from "@/kit";
 import { StageError } from "./errors";
 import { pixels } from "./framing";
 import { hex, linear, mix } from "./light";
@@ -30,8 +30,9 @@ async function encode(canvas: HTMLCanvasElement, kind: PictureKind, quality = 0.
     pen.fillRect(0, 0, from.width, from.height);
     pen.drawImage(canvas, 0, 0);
   }
-  const blob = await new Promise<Blob | null>((resolve) => from.toBlob(resolve, `image/${kind}`, quality));
-  if (!blob) throw new StageError("Could not save the image. Try a smaller size.");
+  const blob = await picture(from, `image/${kind}`, quality).catch(() => {
+    throw new StageError("Could not save the image. Try a smaller size.");
+  });
   // Some browsers cannot write WebP and give a PNG instead.
   return { blob, kind: blob.type === `image/${kind}` ? kind : "png" };
 }
@@ -134,9 +135,9 @@ export async function film(studio: Studio, set: StageSet, { seconds, size, rate,
         pen.fillStyle = "#FFFFFF";
         pen.fillRect(0, 0, width, height);
         pen.drawImage(canvas, 0, 0);
-        const picture = new VideoFrame(flat, { timestamp: Math.round((frame * 1e6) / rate), duration: Math.round(1e6 / rate) });
-        encoder.encode(picture, { keyFrame: frame % (rate * 2) === 0 });
-        picture.close();
+        const taken = new VideoFrame(flat, { timestamp: Math.round((frame * 1e6) / rate), duration: Math.round(1e6 / rate) });
+        encoder.encode(taken, { keyFrame: frame % (rate * 2) === 0 });
+        taken.close();
         while (encoder.encodeQueueSize > 3 && !broken) await pause(4);
         if (broken) throw new StageError("The film could not be written. Try a smaller size.");
         onProgress?.((frame + 1) / total);

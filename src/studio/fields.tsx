@@ -68,11 +68,11 @@ export function Colour({ name, value, onChange, swatches }: { name: string; valu
   );
 }
 
-export function Switch({ name, checked, onChange }: { name: string; checked: boolean; onChange: (checked: boolean) => void }) {
+export function Switch({ name, checked, disabled, onChange }: { name: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
   return (
     <label className="switch">
       <span>{name}</span>
-      <input type="checkbox" role="switch" checked={checked} aria-checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <input type="checkbox" role="switch" checked={checked} aria-checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
     </label>
   );
 }

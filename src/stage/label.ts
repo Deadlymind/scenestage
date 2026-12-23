@@ -1,4 +1,5 @@
 // Draws the sheet that goes around a product: words set in type, or a picture.
+import type { Ground } from "./ground";
 import type { Label, Product } from "./set";
 import type { Sheet } from "./sheet";
 
@@ -12,6 +13,8 @@ const density = (sheet: Pick<Sheet, "width" | "height">, most = 2048): number =>
 const fromRight = /[\u0590-\u08ff\ufb1d-\ufefc]/;
 /** Thai, Lao, Burmese, Khmer, Japanese and Chinese are written without spaces between the words. */
 const unspaced = /[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/;
+/** The letters of these scripts hang together. Set closer than they were drawn, they run into each other. */
+const joined = /[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\u0900-\u0dff\ufb50-\ufdff\ufe70-\ufeff]/;
 
 /** The parts of a text without spaces, between which a line may end. */
 function pieces(text: string): string[] {
@@ -24,6 +27,9 @@ function pieces(text: string): string[] {
   }
   return found;
 }
+
+/** Single letters, each with the marks that belong to it. */
+const letters = (text: string): string[] => (typeof Intl.Segmenter === "undefined" ? [...text] : [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)].map(({ segment }) => segment));
 
 /** Breaks words into this many lines of about the same length. */
 export function lines(words: readonly string[], count: number, wide: (text: string) => number, gap = " "): string[] {
@@ -59,8 +65,8 @@ export function lines(words: readonly string[], count: number, wide: (text: stri
   });
 }
 
-/** The largest type that fills a room with these words, and how they break. */
-export function fill(text: string, width: number, height: number, leading: number, wide: (text: string) => number): { size: number; rows: string[] } {
+/** The largest type that fills a room with these words, and how they break. When one very long word would make it smaller than `least`, that word breaks too, as on a poster. */
+export function fill(text: string, width: number, height: number, leading: number, wide: (text: string) => number, least = 0): { size: number; rows: string[] } {
   const spaced = text.trim().split(/\s+/).filter(Boolean);
   if (!spaced.length) return { size: 0, rows: [] };
   const [words, gap] = spaced.length === 1 && unspaced.test(text) ? [pieces(spaced[0]), ""] : [spaced, " "];
@@ -71,11 +77,15 @@ export function fill(text: string, width: number, height: number, leading: numbe
     const size = Math.min(width / longest, height / (count * leading));
     if (size > best.size) best = { size, rows };
   }
+  for (let size = height / leading; best.size < least && size > best.size; size *= 0.96) {
+    const rows = wrap(text, width / size, wide, true);
+    if (rows.length <= 5 && rows.length * leading * size <= height) best = { size, rows };
+  }
   return best;
 }
 
-/** Breaks a sentence so that no line is longer than the room. */
-export function wrap(text: string, width: number, wide: (text: string) => number): string[] {
+/** Breaks a sentence so that no line is longer than the room. A single word that is longer than that stays whole, unless it may be torn. */
+export function wrap(text: string, width: number, wide: (text: string) => number, tear = false): string[] {
   const rows: string[] = [];
   for (const word of text.trim().split(/\s+/).filter(Boolean)) {
     const last = rows.at(-1);
@@ -84,12 +94,13 @@ export function wrap(text: string, width: number, wide: (text: string) => number
     else {
       // Longer than a whole line: a web address, or a sentence that is written without spaces.
       let row = "";
-      for (const piece of pieces(word)) {
-        if (row && wide(row + piece) > width) {
+      const add = (part: string) => {
+        if (row && wide(row + part) > width) {
           rows.push(row);
-          row = piece;
-        } else row += piece;
-      }
+          row = part;
+        } else row += part;
+      };
+      for (const piece of pieces(word)) for (const part of tear && wide(piece) > width ? letters(piece) : [piece]) add(part);
       rows.push(row);
     }
   }
@@ -98,13 +109,20 @@ export function wrap(text: string, width: number, wide: (text: string) => number
 
 /** Breaks a sentence into a room. It is set smaller when it needs more lines than fit, so that it never runs into the name above it. */
 export function settle(text: string, width: number, height: number, size: number, wide: (text: string) => number): { size: number; rows: string[] } {
-  let now = size;
-  let rows = wrap(text, width / now, wide);
-  while (now > smallest && (rows.length * now * small.leading > height || rows.some((row) => wide(row) * now > width))) {
-    now *= 0.94;
-    rows = wrap(text, width / now, wide);
-  }
-  return { size: now, rows };
+  const attempt = (tear: boolean) => {
+    let now = size;
+    let rows = wrap(text, width / now, wide, tear);
+    while (now > smallest && (rows.length * now * small.leading > height || rows.some((row) => wide(row) * now > width))) {
+      now *= 0.94;
+      rows = wrap(text, width / now, wide, tear);
+    }
+    return { size: now, rows };
+  };
+  const whole = attempt(false);
+  if (whole.size > size * 0.72) return whole;
+  // Somewhat smaller letters are better than a torn word. A hairline is not.
+  const torn = attempt(true);
+  return torn.size > whole.size * 1.3 ? torn : whole;
 }
 
 function type(pen: Pen, weight: number, size: number, family: string, tight = 0): (text: string) => number {
@@ -119,18 +137,59 @@ const scaled = (pen: Pen, weight: number, family: string, tight: number) => {
 };
 
 const heading = { weight: 800, tight: -0.035 };
+/** Capitals are about 0.7 of the type size high, and letters like "g" reach 0.22 below their line. */
+const capital = 0.71;
+const descent = 0.22;
+/** Names of which that is true. Other letters are measured: नी, Ấ and É go higher, and many go deeper. */
+const plain = /^[\u0020-\u007e\u2010-\u2026]*$/;
 /** Lines of a name stand as close as its letters allow: a "g" must not run into the dot of an "i" below it. */
 export const stepOf = (text: string): number => (/[^\u0000-\u024f\u2000-\u206f]/.test(text) ? 1.12 : /[gjpqyçşţģķļņ,;]/.test(text) ? 0.97 : 0.84);
 const small = { weight: 500, tight: 0, leading: 1.22 };
 /** Millimetres below which no printer goes. */
 const smallest = 0.8;
-/** How far letters reach below their line, in shares of their size. */
-const descent = 0.22;
 /** The free border of a label: a share of its shorter side, and 3 mm where there is room for that. */
 const border = (width: number, height: number, share: number): number => {
   const side = Math.min(width, height);
   return Math.max(Math.min(3, side * 0.14), side * share);
 };
+
+/** How far letters reach above and below their line, in shares of the type size. */
+function reach(pen: Pen, text: string, family: string, tight: number): { up: number; down: number } {
+  type(pen, heading.weight, 100, family, tight);
+  const { actualBoundingBoxAscent: up = 71, actualBoundingBoxDescent: down = 22 } = pen.measureText(text);
+  return { up: up / 100, down: down / 100 };
+}
+
+type Name = { size: number; rows: string[]; /** From line to line. */ step: number; /** From the top to the first line, and below the last one. */ up: number; down: number; tight: number };
+/** Sets a name as large as its room allows, and no smaller than the small print. */
+function named(pen: Pen, text: string, family: string, width: number, height: number, least: number): Name {
+  const tight = joined.test(text) ? 0 : heading.tight;
+  const wide = scaled(pen, heading.weight, family, tight);
+  if (plain.test(text)) {
+    const step = stepOf(text);
+    return { ...fill(text, width, height, step, wide, least), step, up: capital, down: descent, tight };
+  }
+  const all = reach(pen, text, family, tight);
+  const step = Math.max(stepOf(text), all.up + all.down + 0.02);
+  const { size, rows } = fill(text, width, height, step, wide, least);
+  const [first, final] = [rows[0] ?? "", rows.at(-1) ?? ""].map((row) => reach(pen, row, family, tight));
+  return { size, rows, step, up: Math.max(capital, first.up), down: Math.max(descent, final.down), tight };
+}
+
+/** How far a name reaches down where a line of small print of this length runs below it. Beside a "g" the two may stand closer. */
+function hang(pen: Pen, { rows, size, down, tight }: Name, family: string, long: number, sameWay: boolean): number {
+  const row = rows.at(-1) ?? "";
+  if (!sameWay || joined.test(row)) return down;
+  type(pen, heading.weight, 100, family, tight);
+  let before = "";
+  let under = 0;
+  for (const letter of letters(row)) {
+    if ((pen.measureText(before).width / 100) * size > long) break;
+    under = Math.max(under, (pen.measureText(letter).actualBoundingBoxDescent ?? 22) / 100);
+    before += letter;
+  }
+  return under;
+}
 
 function write(pen: Pen, rows: readonly string[], x: number, y: number, step: number, right: boolean): void {
   pen.textAlign = right ? "right" : "left";
@@ -143,17 +202,15 @@ function write(pen: Pen, rows: readonly string[], x: number, y: number, step: nu
 function stack(pen: Pen, label: Label, fonts: Fonts, width: number, height: number): void {
   const edge = border(width, height, 0.085);
   const room = width - edge * 2;
-  const wide = scaled(pen, heading.weight, fonts.display, heading.tight);
-  const step = stepOf(label.title);
-  const { size, rows } = fill(label.title, room, height * (label.line ? 0.56 : 0.8), step, wide);
-  type(pen, heading.weight, size, fonts.display, heading.tight);
+  const print = Math.min(Math.max(width * 0.066, 2.6), 8);
+  const { size, rows, step, up, down, tight } = named(pen, label.title, fonts.display, room, height * (label.line ? 0.56 : 0.8), print);
+  type(pen, heading.weight, size, fonts.display, tight);
   const right = fromRight.test(label.title);
-  // Capitals are about 0.7 of the type size high.
-  write(pen, rows, right ? width - edge : edge, edge + size * 0.71, size * step, right);
+  write(pen, rows, right ? width - edge : edge, edge + size * up, size * step, right);
   if (!label.line) return;
   const dot = Math.min(width * 0.085, height * 0.07);
-  const name = rows.length ? size * (0.71 + (rows.length - 1) * step + descent) : 0;
-  const sentence = settle(label.line, room - dot * 3, height - edge * 2 - name, Math.min(Math.max(width * 0.066, 2.6), 8), scaled(pen, small.weight, fonts.text, small.tight));
+  const name = rows.length ? size * (up + (rows.length - 1) * step + down) : 0;
+  const sentence = settle(label.line, room - dot * 3, height - edge * 2 - name, print, scaled(pen, small.weight, fonts.text, small.tight));
   type(pen, small.weight, sentence.size, fonts.text, small.tight);
   const other = fromRight.test(label.line);
   const apart = sentence.size * small.leading;
@@ -165,26 +222,29 @@ function stack(pen: Pen, label: Label, fonts: Fonts, width: number, height: numb
 
 function tower(pen: Pen, label: Label, fonts: Fonts, width: number, height: number): void {
   const edge = border(width, height, 0.075);
-  const wide = scaled(pen, heading.weight, fonts.display, heading.tight);
   const share = label.line ? 0.7 : 0.86;
-  const step = stepOf(label.title);
-  const { size, rows } = fill(label.title, height - edge * 2, (width - edge * 2) * share, step, wide);
-  const tall = rows.length ? size * (0.71 + (rows.length - 1) * step) : 0;
-  const sentence = settle(label.line, height - edge * 2, width - edge * 2 - tall - size * descent, Math.min(Math.max(width * 0.072, 2.6), 8), scaled(pen, small.weight, fonts.text, small.tight));
+  const print = Math.min(Math.max(width * 0.072, 2.6), 8);
+  const name = named(pen, label.title, fonts.display, height - edge * 2, (width - edge * 2) * share, print);
+  const { size, rows, step, up, down, tight } = name;
+  const right = fromRight.test(label.title);
+  const other = fromRight.test(label.line);
+  const tall = rows.length ? size * (up + (rows.length - 1) * step) : 0;
+  const sentence = settle(label.line, height - edge * 2, width - edge * 2 - tall - size * down, print, scaled(pen, small.weight, fonts.text, small.tight));
   const fine = sentence.size;
   const apart = fine * small.leading;
-  const block = tall + (sentence.rows.length ? fine * 1.9 + (sentence.rows.length - 1) * apart : 0);
+  const long = type(pen, small.weight, fine, fonts.text, small.tight)(sentence.rows[0] ?? "");
+  // The small print stands close to the name, but not in the tail of a "p".
+  const below = Math.max(fine * 1.75, size * hang(pen, name, fonts.display, long, right === other) + fine * 0.95);
+  const block = tall + (sentence.rows.length ? below + fine * 0.15 + (sentence.rows.length - 1) * apart : 0);
   const top = (width - block) / 2;
   pen.save();
   // Turned to read from the bottom to the top.
   pen.translate(0, height);
   pen.rotate(-Math.PI / 2);
-  type(pen, heading.weight, size, fonts.display, heading.tight);
-  const right = fromRight.test(label.title);
-  write(pen, rows, right ? height - edge : edge, top + size * 0.71, size * step, right);
+  type(pen, heading.weight, size, fonts.display, tight);
+  write(pen, rows, right ? height - edge : edge, top + size * up, size * step, right);
   type(pen, small.weight, fine, fonts.text, small.tight);
-  const other = fromRight.test(label.line);
-  write(pen, sentence.rows, other ? height - edge : edge, top + tall + fine * 1.75, apart, other);
+  write(pen, sentence.rows, other ? height - edge : edge, top + tall + below, apart, other);
   pen.restore();
 }
 
@@ -196,33 +256,27 @@ function disc(pen: Pen, label: Label, fonts: Fonts, width: number, height: numbe
   pen.beginPath();
   pen.arc(x, y, radius, 0, Math.PI * 2);
   pen.fill();
-  const wide = scaled(pen, heading.weight, fonts.display, heading.tight);
   const inside = label.line && !below;
-  const step = stepOf(label.title);
-  const { size, rows } = fill(label.title, radius * 1.62, radius * (inside ? 0.72 : 0.95), step, wide);
-  const tall = rows.length ? size * (0.71 + (rows.length - 1) * step) : 0;
+  const print = below ? Math.min(Math.max(width * 0.072, 2.6), 9) : Math.max(radius * 0.13, Math.min(2.2, radius * 0.2));
+  const { size, rows, step, up, down, tight } = named(pen, label.title, fonts.display, radius * 1.62, radius * (inside ? 0.72 : 0.95), print);
+  const tall = rows.length ? size * (up + (rows.length - 1) * step) : 0;
   const under = height - y - radius;
-  const sentence = settle(
-    label.line,
-    below ? width * 0.8 : radius * 1.3,
-    below ? under * 0.8 : radius * 0.66,
-    below ? Math.min(Math.max(width * 0.072, 2.6), 9) : Math.max(radius * 0.13, Math.min(2.2, radius * 0.2)),
-    scaled(pen, small.weight, fonts.text, small.tight),
-  );
+  const sentence = settle(label.line, below ? width * 0.8 : radius * 1.3, below ? under * 0.8 : radius * 0.66, print, scaled(pen, small.weight, fonts.text, small.tight));
   const fine = sentence.size;
   const rest = Math.max(0, sentence.rows.length - 1) * fine * small.leading;
-  type(pen, heading.weight, size, fonts.display, heading.tight);
+  const gap = Math.max(fine * 1.9, down > descent ? size * down + fine * 0.95 : 0);
+  type(pen, heading.weight, size, fonts.display, tight);
   pen.textAlign = "center";
   pen.direction = fromRight.test(label.title) ? "rtl" : "ltr";
   pen.fillStyle = ground;
-  const top = y - (tall + (inside ? fine * 2 + rest : 0)) / 2;
+  const top = y - (tall + (inside ? gap + fine * 0.1 + rest : 0)) / 2;
   rows.forEach((row, at) => {
-    pen.fillText(row, x, top + size * 0.71 + at * size * step);
+    pen.fillText(row, x, top + size * up + at * size * step);
   });
   type(pen, small.weight, fine, fonts.text, small.tight);
   pen.direction = fromRight.test(label.line) ? "rtl" : "ltr";
   if (below) pen.fillStyle = label.ink;
-  const from = below ? y + radius + (under - rest) / 2 : top + tall + fine * 1.9;
+  const from = below ? y + radius + (under - rest) / 2 : top + tall + gap;
   sentence.rows.forEach((row, at) => {
     pen.fillText(row, x, from + at * fine * small.leading);
   });
@@ -275,13 +329,22 @@ export function drawLabel(canvas: HTMLCanvasElement, product: Pick<Product, "lab
   }
 }
 
-/** A size at which a new picture looks right: once around, or covering the front. */
-export function firstSize(sheet: Sheet, image: { width: number; height: number }): number {
+/**
+ * A size at which a new picture looks right. A logo on a clear or plain ground is seen whole. A photo covers the front,
+ * unless most of it would be lost, and one in the shape of the whole sheet goes once around.
+ */
+export function firstSize(sheet: Sheet, image: { width: number; height: number }, ground: Ground = "full"): number {
   const [, , width, height] = sheet.front;
   const shape = image.width / image.height;
-  if (sheet.closed && shape > (sheet.width / sheet.height) * 0.8 && shape > 1.6) return Math.min(400, Math.ceil((sheet.width / width) * 100));
-  const cover = Math.max(1, (height * shape) / width);
-  return Math.round(Math.min(400, cover * 100));
+  /** How wide it is when it is as tall as the front, in widths of the front. */
+  const ratio = (height * shape) / width;
+  const whole = Math.min(1, ratio);
+  const inPercent = (size: number) => Math.min(400, Math.max(10, Math.round(size * 100)));
+  if (ground === "clear") return inPercent(whole * 0.84);
+  const like = shape / (sheet.width / sheet.height);
+  if (ground === "full" && sheet.closed && like > 0.88 && like < 1.14) return Math.min(400, Math.ceil((sheet.width / width) * 100));
+  const lost = Math.max(ratio, 1 / ratio);
+  return inPercent(lost > (ground === "plain" ? 1.12 : 2.5) ? whole : Math.max(1, ratio));
 }
 
 let families: Fonts | null = null;

@@ -87,6 +87,11 @@
   max-width: 24rem;
   font-size: 0.95rem;
 }
+.clear-work > #clear-question {
+  flex-basis: 100%;
+  max-width: 32rem;
+  font-size: 1rem;
+}
 
 /* A print with white edges, as it comes out of the lab. */
 .pinned {

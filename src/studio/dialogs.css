@@ -36,6 +36,7 @@
 }
 .turn-preview {
   --tall: min(30rem, 62svh);
+  position: relative;
   grid-area: turn;
   align-self: start;
   justify-self: center;
@@ -47,11 +48,29 @@
   width: 100%;
   height: 100%;
 }
+.turn-preview > .why {
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  text-align: center;
+}
 .dialog-form {
   grid-area: form;
   display: grid;
   align-content: start;
   gap: 1.1rem;
+}
+.dialog-fields {
+  display: grid;
+  gap: 1.1rem;
+}
+/* What is being made stays as it was ordered. */
+.dialog fieldset:disabled,
+.dialog .switch:has(:disabled) {
+  opacity: 0.55;
+}
+.dialog fieldset:disabled :is(input, select, button, label),
+.dialog .switch:has(:disabled) * {
+  cursor: not-allowed;
 }
 .dialog-form .btn-main {
   min-height: 3.1rem;

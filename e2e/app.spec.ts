@@ -98,12 +98,17 @@ test("opens with a set, changes the label, undoes it, takes the picture and find
   await enter(page);
   await expect(stage(page)).toHaveAttribute("data-state", "asleep");
   await expect(page.locator(".poster")).toBeVisible();
-  await develop(page);
-  await shoot(page, "studio");
   const title = field(page, "Name");
   const first = await title.inputValue();
   await title.fill("Lather");
   await title.blur();
+  // As long as the picture of the sample stands there, it says so.
+  const why = page.locator(".viewfinder > .why");
+  await expect(why).toHaveText("This is still the picture of the sample. Your changes appear as soon as the lamps are warm.");
+  await shoot(page, "studio-sample");
+  await develop(page);
+  await expect(why).toHaveText("");
+  await shoot(page, "studio");
   await page.keyboard.press("ControlOrMeta+z");
   await expect(title).toHaveValue(first);
   await page.keyboard.press("ControlOrMeta+Shift+z");
@@ -268,6 +273,15 @@ test("films a turn that a browser can play", async ({ page }) => {
   await make.click();
   await expect(dialog.getByRole("progressbar")).toBeVisible();
   await shoot(page, "studio-film");
+  // Neither Escape nor a click beside it throws the film away, and nobody changes the order while it is worked off.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.mouse.click(8, 450);
+  await dialog.evaluate((element: HTMLDialogElement) => element.close());
+  await expect(dialog.getByRole("progressbar")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeDisabled();
+  await expect(dialog.getByRole("spinbutton", { name: "Length" })).toBeDisabled();
+  await expect(dialog.getByRole("radio", { name: "720 px" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(make).toBeEnabled(patient);
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 420_000 }), make.click()]);
@@ -510,6 +524,115 @@ test.describe("without 3D", () => {
     await expect(dialog).toBeHidden();
   });
 
+  const label = (name: string) => png(60, 40, () => [194, 24, 91, 255], name);
+  const cube = (name: string) => ({ ...glb(), name });
+  const leftOut = (page: Page) => page.locator(".k-toast").filter({ hasText: "There was no place for every file." });
+
+  test("gives several pictures a label each, and names the one that is left", async ({ page }) => {
+    await enter(page);
+    // Four pictures for three labels.
+    await page.locator('input[type="file"]').first().setInputFiles([label("one.png"), label("two.png"), label("three.png"), label("four.png")]);
+    await expect(leftOut(page)).toContainText("Left out: four.png");
+    await shoot(page, "studio-several");
+    for (const product of ["Box", "Bottle", "Can"]) {
+      await page.getByRole("button", { name: product, exact: true }).first().click();
+      await expect(panel(page).getByRole("radio", { name: "Picture" })).toBeChecked();
+    }
+    // All of it was one step.
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(panel(page).getByRole("radio", { name: "Words" })).toBeChecked();
+  });
+
+  test("puts every model that comes in on the table, also when two drops follow each other", async ({ page }) => {
+    await enter(page);
+    const tiles = panel(page).locator(".tiles .tile:not(.tile-add)");
+    // Two models, a background, and one that was cut off on its way. The sample gives way to them.
+    const whole = glb().buffer;
+    await page.locator('input[type="file"]').first().setInputFiles([cube("left.glb"), label("beach.png"), { ...cube("torn.glb"), buffer: whole.subarray(0, whole.length - 20) }, cube("right.glb")]);
+    await expect(tiles).toHaveText(["left", "right"]);
+    await expect(page.locator(".k-toast[data-tone=bad]")).toContainText("torn.glb could not be opened.");
+    await expect(page.locator(".k-toast[data-tone=bad]")).toContainText("This GLB file is not complete.");
+    await tab(page, "Paper");
+    await expect(panel(page).getByRole("group", { name: "What is behind the products" }).getByRole("radio", { name: "Picture" })).toBeChecked();
+
+    // The second drop comes before the first has been worked off.
+    await tab(page, "Products");
+    await page.evaluate(
+      (all) => {
+        for (const files of all) {
+          const data = new DataTransfer();
+          for (const { name, content } of files) data.items.add(new File([Uint8Array.from(atob(content), (letter) => letter.charCodeAt(0))], name));
+          document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true }));
+        }
+      },
+      [["a.glb", "b.glb"], ["c.glb", "d.glb", "e.glb"]].map((names) => names.map((name) => ({ name, content: glb().buffer.toString("base64") }))),
+    );
+    await expect(tiles).toHaveText(["left", "right", "a", "b", "c", "d"]);
+    await expect(leftOut(page)).toContainText("Left out: e.glb");
+  });
+
+  test("puts several pictures onto the shapes of the home page, and takes several models to the studio", async ({ page }) => {
+    await page.goto("/");
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Put your picture on all six" }).click()]);
+    expect(chooser.isMultiple()).toBe(true);
+    await chooser.setFiles([png(60, 40, () => [194, 24, 91, 255], "one.png"), png(60, 40, () => [20, 90, 160, 255], "two.png")]);
+    await expect(page.getByRole("button", { name: "Remove the picture" })).toBeVisible();
+    const [other] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Open GLB" }).click()]);
+    await other.setFiles([{ ...glb(), name: "left.glb" }, { ...glb(), name: "right.glb" }]);
+    await expect(page.locator(".studio")).toHaveAttribute("data-open", "true");
+    await expect(panel(page).locator(".tiles .tile:not(.tile-add)")).toHaveText(["left", "right"]);
+  });
+
+  test("opens every tab at its top", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 620 });
+    await enter(page);
+    for (const [from, to] of [["Products", "Light"], ["Light", "Paper"], ["Paper", "Products"]] as const) {
+      await tab(page, from);
+      await panel(page).evaluate((element) => element.scrollTo(0, 9999));
+      expect(await panel(page).evaluate((element) => element.scrollTop), from).toBeGreaterThan(20);
+      await tab(page, to);
+      expect(await panel(page).evaluate((element) => element.scrollTop), to).toBe(0);
+    }
+  });
+
+  test("has the gels in sight when the Light tab opens on a phone", async ({ page }) => {
+    // With the address bar of the browser a phone of 844 px has about 750 left.
+    for (const size of [{ width: 390, height: 750 }, { width: 360, height: 640 }, { width: 768, height: 1024 }]) {
+      await page.setViewportSize(size);
+      await enter(page);
+      await tab(page, "Light");
+      await settle(page);
+      await shoot(page, `studio-gels-${size.width}`);
+      // A finger reaches every gel from its top to its bottom, without scrolling first.
+      const covered = await panel(page).locator(".gel").evaluateAll((gels) =>
+        gels.flatMap((gel) => {
+          const { left, width, top, bottom } = gel.getBoundingClientRect();
+          return [top + 3, bottom - 3].every((y) => gel.contains(document.elementFromPoint(left + width / 2, y))) ? [] : [gel.textContent];
+        }),
+      );
+      expect(covered, `${size.width} px`).toEqual([]);
+    }
+  });
+
+  test("keeps an angle once, and orders every picture once", async ({ page }) => {
+    await enter(page);
+    const keep = page.getByRole("button", { name: "Keep this angle" });
+    await keep.dblclick();
+    await expect(page.locator(".angles li")).toHaveCount(1);
+    await keep.click();
+    await expect(page.getByText("This angle is kept already: Angle 1")).toBeVisible();
+    await expect(page.locator(".angles li")).toHaveCount(1);
+    await page.getByRole("button", { name: "Shot list" }).click();
+    const dialog = page.getByRole("dialog", { name: "Shot list" });
+    await expect(dialog.getByRole("checkbox", { name: "Angle 1" })).toBeChecked();
+    await expect(dialog.getByRole("checkbox", { name: "As it is now" })).not.toBeChecked();
+    await expect(dialog).toContainText("3 pictures in one ZIP file");
+    // Only what somebody changes is stored. The names of the sizes follow the language.
+    await dialog.getByRole("checkbox", { name: "Banner" }).uncheck();
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("scenestage-orders") ?? "null"));
+    expect(stored.map(({ id, name, on }: { id: string; name?: string; on: boolean }) => [id, name, on])).toEqual([["shop", undefined, true], ["story", undefined, true], ["banner", undefined, false], ["cutout", undefined, false]]);
+  });
+
   test("says what is wrong with a file", async ({ page }) => {
     await enter(page);
     const input = page.locator('input[type="file"]').first();
@@ -524,12 +647,25 @@ test.describe("without 3D", () => {
     await expect(trouble.filter({ hasText: "notes.txt" })).toBeVisible();
   });
 
-  test("forgets everything on the privacy page", async ({ page }) => {
+  test("forgets everything on the privacy page, but asks first", async ({ page }) => {
     await enter(page);
     await field(page, "Name").fill("Gone");
     await page.waitForTimeout(1200);
     await page.goto("/privacy/");
-    await page.getByRole("button", { name: "Clear saved work" }).click();
+    const clear = page.getByRole("button", { name: "Clear saved work" });
+    // A double click asks as well, and does not answer the question at once.
+    await clear.dblclick();
+    await expect(page.getByText("It cannot be undone.")).toBeVisible();
+    await shoot(page, "privacy-asks");
+    // The safe answer has the keyboard, and leads back to where it came from.
+    await expect(page.getByRole("button", { name: "Keep them" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(clear).toBeFocused();
+    await page.goto("/editor/");
+    await expect(field(page, "Name")).toHaveValue("Gone");
+    await page.goto("/privacy/");
+    await clear.click();
+    await page.getByRole("button", { name: "Delete them" }).click();
     await expect(page.getByText(/are gone from this browser/)).toBeVisible();
     await page.goto("/editor/");
     await expect(page.locator(".studio")).toHaveAttribute("data-open", "true");

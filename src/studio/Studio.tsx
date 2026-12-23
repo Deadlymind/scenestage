@@ -2,7 +2,7 @@
 // The workspace: the set in the middle, its plan and settings beside it, the
 // shutter always at the same place below.
 import { Maximize, Pause, Play, Redo2, SlidersHorizontal, Undo2 } from "lucide-react";
-import { type CSSProperties, type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { copy, fileName, save, toast } from "@/kit";
 import { LookPicker } from "@/parts/LookPicker";
@@ -19,7 +19,7 @@ import type { Studio as Engine } from "@/stage/studio";
 import { useLocale } from "@/use-locale";
 import { Angles } from "./Angles";
 import { CameraPanel } from "./CameraPanel";
-import { addLamp, addProduct, changeBackdrop, changeCamera, changeFloor, changeLabel, changeLamp, changeProduct, copyProduct, keepAngle, nameAngle, nextNumber, removeAngle, removeLamp, removeProduct, returnAngle, returnLamp, returnProduct } from "./changes";
+import { addLamp, addProduct, changeBackdrop, changeCamera, changeFloor, changeLabel, changeLamp, changeProduct, copyProduct, isAt, keepAngle, nameAngle, nextNumber, removeAngle, removeLamp, removeProduct, returnAngle, returnLamp, returnProduct } from "./changes";
 import { FilmDialog } from "./FilmDialog";
 import { LightPanel } from "./LightPanel";
 import { ListDialog } from "./ListDialog";
@@ -59,8 +59,8 @@ export function Studio() {
   const [touched, setTouched] = useState(false);
   const [{ mood, trouble }, setState] = useState<{ mood: Mood; trouble: string }>({ mood: "warming", trouble: "" });
   const onMood = useCallback((mood: Mood, trouble: string) => setState({ mood, trouble }), []);
-  /** Why there is no live picture yet, or never will be. */
-  const why = mood === "warming" ? "The lamps are warming up." : trouble;
+  /** Why there is no live picture yet, or never will be. Nobody should take the picture of the sample for their own set. */
+  const why = mood !== "warming" ? trouble : pictured === "like" ? "This is still the picture of the sample. Your changes appear as soon as the lamps are warm." : "The lamps are warming up.";
   const shot = useJob();
   const [copying, setCopying] = useState(false);
   const [flash, setFlash] = useState(0);
@@ -69,6 +69,10 @@ export function Studio() {
   useEffect(() => {
     if (task) setDialog(task);
   }, [task]);
+  // Every tab begins at its top, however far down the last one was read.
+  const sheet = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another tab is the reason to go back up
+  useLayoutEffect(() => sheet.current?.scrollTo(0, 0), [tab]);
   const pickedId = set.products.some(({ id }) => id === picked) ? picked : null;
   const chosenId = set.lamps.some(({ id }) => id === chosen) ? chosen : null;
 
@@ -168,7 +172,9 @@ export function Studio() {
 
   const keep = () => {
     const scene = rest();
-    change(keepAngle(scene, t("Angle {number}", { number: nextNumber(scene.angles) })));
+    const kept = scene.angles.findIndex((angle) => isAt(scene.camera, angle));
+    if (kept < 0) change(keepAngle(scene, t("Angle {number}", { number: nextNumber(scene.angles) })));
+    else toast(t("This angle is kept already: {name}", { name: angleNameOf(scene.angles[kept], kept) }), { id: "kept" });
   };
   const go = (angle: Angle) => {
     drop();
@@ -210,6 +216,7 @@ export function Studio() {
       <h1 className="hidden">Studio</h1>
       {fields[0]}
       {fields[1]}
+      {fields[2]}
       <section className="studio-set" aria-label={t("Set")} {...coloured}>
         <Viewfinder set={shown} ready={open} heads={held} picked={tab === "products" ? pickedId : null} onPick={pick} onCamera={onCamera} onStart={rest} onStudio={met} onMood={onMood} why={why} margin={wide ? roomy : narrow} poster={pictured} touched={!fresh || touched || spinning} />
         {wide ? (
@@ -259,7 +266,7 @@ export function Studio() {
         {wide ? plan : null}
         <Tabs tab={tab} label={t("Settings")} onTab={setTab} />
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a panel that scrolls has to be reachable with the keyboard */}
-        <div id="panel" className="panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
+        <div ref={sheet} id="panel" className="panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
           {tab === "products" ? (
             <ProductPanel
               set={set}
@@ -277,8 +284,8 @@ export function Studio() {
           ) : null}
           {tab === "light" && !wide ? (
             <>
-              {plan}
               <LookPicker name="set-look" value={set.look} onChange={(look) => relight(look, set.room)} />
+              {plan}
             </>
           ) : null}
           {tab === "light" ? <LightPanel set={set} chosen={chosenId} onChoose={setChosen} onAdd={addLight} onRemove={removeLight} onChange={onLamp} onRoom={(next, label) => change((before) => ({ ...before, ...next }), label)} /> : null}

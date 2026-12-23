@@ -2,7 +2,8 @@
 // colour of your choice for the painted parts.
 import { BoxGeometry, type BufferGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from "three";
 import { proportions } from "../measure";
-import { box as rounded, lathe, type Point } from "./geometry";
+import { box as rounded, lathe } from "./geometry";
+import type { Point } from "./lines";
 import type { Part, Solid, Stuff } from "./products";
 
 type Add = (stuff: Stuff, shape: BufferGeometry, x: number, y: number, z: number) => void;

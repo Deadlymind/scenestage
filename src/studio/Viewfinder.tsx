@@ -30,8 +30,8 @@ type Props = {
   why: string;
   /** Room to keep free around the photo, in pixels. */
   margin: { x: number; y: number };
-  /** There is a finished picture of these products, which stands in until the live one is there. Any others are drawn at once. */
-  poster: boolean;
+  /** A finished picture that stands in until the live one is there: of just this set, or of the one it began as. Whatever it does not show is drawn at once. */
+  poster: "same" | "like" | null;
   touched: boolean;
   children?: ReactNode;
 };
@@ -147,7 +147,7 @@ export function Viewfinder({ set, ready, heads, picked, onPick, onCamera, onStar
     <div ref={area} className="viewfinder" dir="ltr" data-behind={set.backdrop.kind} role="application" tabIndex={0} aria-label={t("The set. Turn it with the arrow keys, come closer with plus and minus.")} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={press}>
       {frame ? <div className="checks" style={frame} /> : null}
       {poster ? <div className="poster" aria-hidden="true" /> : null}
-      <StageView scene={scene} touched={touched} wanted={ready && !poster} alert goal={36} onStudio={onStudio} onMood={onMood} className="viewfinder-stage" label={t("Preview of the photo")} />
+      <StageView scene={scene} touched={touched} wanted={ready && poster !== "same"} alert goal={36} onStudio={onStudio} onMood={onMood} className="viewfinder-stage" label={t("Preview of the photo")} />
       {frame ? (
         <div className="frame" style={frame} aria-hidden="true">
           <i />

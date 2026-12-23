@@ -7,7 +7,7 @@ import "./dialogs.css";
 type Props = {
   title: string;
   onClose: () => void;
-  /** Something is being made. A click beside the sheet must not throw that away. */
+  /** Something is being made. Only "Cancel" ends that. */
   busy?: boolean;
   children: ReactNode;
   className?: string;
@@ -27,13 +27,29 @@ export function Dialog({ title, onClose, busy = false, children, className = "" 
     // It begins with its title, not with the way out.
     heading.current?.focus();
   }, []);
+  useEffect(() => {
+    if (!busy) return;
+    // The button that was pressed is gone, so the key may arrive anywhere on the page.
+    const hold = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") event.preventDefault();
+    };
+    window.addEventListener("keydown", hold, true);
+    return () => window.removeEventListener("keydown", hold, true);
+  }, [busy]);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same
     <dialog
       ref={dialog}
       className={`dialog ${className}`}
       aria-labelledby={id}
-      onClose={onClose}
+      onCancel={(event) => {
+        if (busy) event.preventDefault();
+      }}
+      onClose={(event) => {
+        // The back button of a phone closes a dialog without asking.
+        if (busy) event.currentTarget.showModal();
+        else onClose();
+      }}
       onPointerDown={(event) => {
         beside.current = event.target === event.currentTarget;
       }}
@@ -46,7 +62,7 @@ export function Dialog({ title, onClose, busy = false, children, className = "" 
           <h2 id={id} ref={heading} tabIndex={-1}>
             {title}
           </h2>
-          <button type="button" className="icon-button" aria-label={t("Close")} onClick={() => dialog.current?.close()}>
+          <button type="button" className="icon-button" aria-label={t("Close")} disabled={busy} onClick={() => dialog.current?.close()}>
             <X size={20} aria-hidden="true" />
           </button>
         </header>

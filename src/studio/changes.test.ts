@@ -20,6 +20,24 @@ it("puts new products next to the others, never into them", () => {
   expect(left + right).toBeCloseTo(0);
 });
 
+it("begins another row when the first one is full", () => {
+  // In one row six models of 200 mm need 1270 mm. The table takes the middle of a product up to 400 mm away from its own.
+  for (const size of [200, 260]) {
+    let set = empty;
+    for (let count = 0; count < limits.products; count++) set = addProduct(set, product("model", { file: "a", shape: [1, 0.6, 0.8], dims: { size } }));
+    expect(set.products).toHaveLength(limits.products);
+    set.products.forEach((one, index) => {
+      expect(Math.max(Math.abs(one.x), Math.abs(one.z)), `place ${index} of ${size} mm`).toBeLessThanOrEqual(400);
+      for (const other of set.products.slice(0, index)) {
+        const apart = Math.abs(one.x - other.x) >= size || Math.abs(one.z - other.z) >= size * 0.8;
+        expect(apart, `${size} mm: ${one.x} ${one.z} and ${other.x} ${other.z}`).toBe(true);
+      }
+    });
+    // The last one stands behind the first and does not hide it.
+    expect(set.products[5].z).toBeLessThan(set.products[0].z);
+  }
+});
+
 it("counts the handle of a mug, on the side where it is", () => {
   const mug = product("mug");
   const { left, right } = widest({ products: [mug] });
@@ -71,6 +89,14 @@ it("goes back to a kept angle, but keeps the colours of the light", () => {
   expect(back.camera.kelvin).toBe(3000);
   expect(nextNumber(kept.angles)).toBe(2);
   expect(nextNumber(removeAngle(kept, kept.angles[0].id).angles)).toBe(1);
+});
+
+it("keeps an angle once, not twice", () => {
+  const kept = keepAngle(empty, "Angle 1");
+  expect(keepAngle(kept, "Angle 2").angles).toHaveLength(1);
+  // The colours of the light are not part of an angle.
+  expect(keepAngle({ ...kept, camera: { ...kept.camera, kelvin: 3000 } }, "Angle 2").angles).toHaveLength(1);
+  expect(keepAngle({ ...kept, camera: { ...kept.camera, tilt: 31 } }, "Angle 2").angles).toHaveLength(2);
 });
 
 it("finds the product under the pointer, and the front one when two overlap", () => {

@@ -363,6 +363,9 @@
   background: none;
   color: var(--chalk);
   font-weight: 500;
+  /* One word each. Long ones take their room from the others, and no word is torn. */
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 .tabs button:hover {
   background: rgb(238 245 246 / 0.14);
@@ -655,10 +658,10 @@ body:has(.studio) .k-toasts {
     padding-inline: 1rem;
   }
   .panel > .plan {
-    margin: -1.1rem -1rem 1rem;
+    margin: 0 -1rem 1rem;
   }
   .panel > .plan > svg {
-    height: min(17rem, 31svh);
+    height: min(17rem, 28svh);
   }
   .panel > .gels {
     margin-block-end: 1.1rem;
@@ -691,6 +694,12 @@ body:has(.studio) .k-toasts {
     content: "";
     position: absolute;
     inset: -0.6rem;
+  }
+}
+@media (max-width: 379.98px) {
+  .tabs button {
+    padding-inline: 0.25rem;
+    font-size: 0.9375rem;
   }
 }
 /* A phone held sideways: the sheet beside the set, and the shutter below it as ever. */

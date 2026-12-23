@@ -33,6 +33,18 @@ it("puts every lamp into words", () => {
   expect(lampInWords(lamp({ angle: 0, on: false })).slice(1)).toEqual(["In front, beside the camera", "110 cm away, 45° above the table", "Switched off"]);
 });
 
+it("shows on which side a mug has its handle", () => {
+  // 94 mm high: the handle's middle is 94 × 0.29 = 27.26 mm away from the wall, and it is 8.6 mm thick.
+  const at = (turn: number, table: number) => planOf(staged([product("mug", { turn }), product("can", { x: 90 })], "studio", "bright", { turn: table })).products;
+  const [mug, can] = at(0, 0);
+  expect((mug.handle?.long ?? 0) / mug.width).toBeCloseTo((27.26 + 4.3) / 82);
+  expect((mug.handle?.thick ?? 0) / mug.width).toBeCloseTo(8.6 / 82);
+  expect(can.handle).toBeNull();
+  // Turned by 90° on a table that has made a quarter turn as well, it points to the left, away from where it was.
+  expect(at(90, 90)[0].turn).toBe(-180);
+  expect(lightingPlan(staged([product("mug", { turn: 90 })], "studio"))).toMatch(/rotate\(-90\)" fill="#FFFFFF"[^>]*><rect x="0"/);
+});
+
 it("draws a plan that is sound XML in every language", () => {
   setDictionary("ar", { "Lighting plan": "مخطط <الإضاءة> & \"ب\"" });
   const svg = lightingPlan(staged([product("bottle"), product("box")], "arctic"));

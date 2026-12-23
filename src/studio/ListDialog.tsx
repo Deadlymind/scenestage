@@ -1,19 +1,20 @@
 "use client";
 // The shot list: every chosen angle in every chosen size, taken in one go.
 import { FileArchive, Plus, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { plural, t } from "@/i18n";
 import { fileName, save } from "@/kit";
 import { NumberField } from "@/parts/range";
 import { useJob } from "@/parts/use-job";
 import { views } from "@/stage/framing";
-import { longRange, type Order, type PictureKind, pictureKinds, pictureNames, type Shooting } from "@/stage/orders";
+import { longRange, type PictureKind, pictureKinds, pictureNames, type Shooting } from "@/stage/orders";
 import { type Camera, type Format, formats, newId, type StageSet } from "@/stage/set";
 import { useLocale } from "@/use-locale";
 import { Dialog, Progress } from "./Dialog";
 import { Switch } from "./fields";
+import { isAt } from "./changes";
 import { angleNameOf } from "./names";
-import { readOrders, writeOrders } from "./orders";
+import { type ListOrder, readOrders, writeOrders } from "./orders";
 import { titleOf } from "./title";
 
 /** More would not fit into the memory of a phone. */
@@ -27,7 +28,11 @@ export function ListDialog({ set, onClose, onName }: { set: StageSet; onClose: (
   const job = useJob();
   const [orders, setOrders] = useState(readOrders);
   const [plan, setPlan] = useState(true);
-  useEffect(() => writeOrders(orders), [orders]);
+  const making = job.share !== null;
+  const keepOrders = (next: ListOrder[]) => {
+    setOrders(next);
+    writeOrders(next);
+  };
 
   const shots = useMemo<Shot[]>(() => {
     const seen = (camera: Partial<Camera>): Camera => ({ ...set.camera, zoom: 100, x: 0, y: 0, ...camera });
@@ -37,12 +42,13 @@ export function ListDialog({ set, onClose, onName }: { set: StageSet; onClose: (
       ...Object.entries(views).map(([name, view]) => ({ id: name, name: t(name), camera: seen(view) })),
     ];
   }, [set]);
-  const [chosen, setChosen] = useState<readonly string[]>(() => ["now", ...set.angles.map(({ id }) => id)]);
+  // Every picture once: what is seen now may be one of the angles that were kept.
+  const [chosen, setChosen] = useState<readonly string[]>(() => [...(set.angles.some((angle) => isAt(set.camera, angle)) ? [] : ["now"]), ...set.angles.map(({ id }) => id)]);
 
   const wantedShots = shots.filter(({ id }) => chosen.includes(id));
   const wantedOrders = orders.filter(({ on }) => on);
   const count = wantedShots.length * wantedOrders.length;
-  const change = (id: string, next: Partial<Order & { on: boolean }>) => setOrders(orders.map((one) => (one.id === id ? { ...one, ...next } : one)));
+  const change = (id: string, next: Partial<ListOrder>) => keepOrders(orders.map((one) => (one.id === id ? { ...one, ...next } : one)));
 
   const make = () =>
     job.run(async (watch) => {
@@ -56,8 +62,8 @@ export function ListDialog({ set, onClose, onName }: { set: StageSet; onClose: (
   const why = !wantedShots.length ? "Choose at least one angle." : !wantedOrders.length ? "Choose at least one size." : count > most ? t("Up to {count} pictures at a time. Leave out an angle or a size.", { count: most }) : "";
   const now = Math.min(count, Math.floor((job.share ?? 0) * count) + 1);
   return (
-    <Dialog title="Shot list" onClose={onClose} busy={job.share !== null} className="dialog-list">
-      <fieldset className="list-angles" disabled={job.share !== null}>
+    <Dialog title="Shot list" onClose={onClose} busy={making} className="dialog-list">
+      <fieldset className="list-angles" disabled={making}>
         <legend>Angles</legend>
         {shots.map((shot) => (
           <div key={shot.id} className="list-angle">
@@ -72,7 +78,7 @@ export function ListDialog({ set, onClose, onName }: { set: StageSet; onClose: (
           </div>
         ))}
       </fieldset>
-      <fieldset className="list-orders" disabled={job.share !== null}>
+      <fieldset className="list-orders" disabled={making}>
         <legend>Sizes</legend>
         {orders.map((order) => (
           <div key={order.id} className="list-order" data-off={!order.on || undefined}>
@@ -95,18 +101,18 @@ export function ListDialog({ set, onClose, onName }: { set: StageSet; onClose: (
               <input type="checkbox" checked={order.clear} disabled={order.kind === "jpeg"} onChange={(event) => change(order.id, { clear: event.target.checked })} />
               <span>Transparent</span>
             </label>
-            <button type="button" className="icon-button" aria-label={t("Remove {name}", { name: order.name })} onClick={() => setOrders(orders.filter(({ id }) => id !== order.id))}>
+            <button type="button" className="icon-button" aria-label={t("Remove {name}", { name: order.name })} onClick={() => keepOrders(orders.filter(({ id }) => id !== order.id))}>
               <Trash2 size={17} aria-hidden="true" />
             </button>
           </div>
         ))}
-        <button type="button" className="btn" disabled={orders.length >= mostOrders} title={orders.length >= mostOrders ? t("There is room for {count} sizes. Remove one first.", { count: mostOrders }) : undefined} onClick={() => setOrders([...orders, { id: newId(), on: true, name: t("New size"), format: "1:1", long: 1600, kind: "png", clear: false }])}>
+        <button type="button" className="btn" disabled={orders.length >= mostOrders} title={orders.length >= mostOrders ? t("There is room for {count} sizes. Remove one first.", { count: mostOrders }) : undefined} onClick={() => keepOrders([...orders, { id: newId(), on: true, name: t("New size"), format: "1:1", long: 1600, kind: "png", clear: false }])}>
           <Plus size={18} aria-hidden="true" />
           Add a size
         </button>
       </fieldset>
       <footer>
-        <Switch name="Put the lighting plan in too" checked={plan} onChange={setPlan} />
+        <Switch name="Put the lighting plan in too" checked={plan} disabled={making} onChange={setPlan} />
         {job.share === null ? (
           <>
             <p role="status">{why || plural(count, "{count} picture in one ZIP file", "{count} pictures in one ZIP file")}</p>

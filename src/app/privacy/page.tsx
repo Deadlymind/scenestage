@@ -1,3 +1,4 @@
+import { DesignNote } from "@/design/DesignSwitch";
 import { ClearWork } from "@/parts/ClearWork";
 import { Pinned } from "@/parts/Pinned";
 import { about, source } from "../about";
@@ -28,7 +29,8 @@ export default function Page() {
         </section>
         <section>
           <h2>No counting, no advertising</h2>
-          <p>The pages contain no trackers, no advertising and no cookies. The whole source code is public, so you do not have to take our word for it.</p>
+          <p>The pages contain no trackers and no advertising, and no cookies that serve either. The whole source code is public, so you do not have to take our word for it.</p>
+          <DesignNote />
           <a href={source}>View source</a>
         </section>
       </div>

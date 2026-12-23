@@ -9,7 +9,7 @@ A photo studio for products, in the browser. Build a bottle, a box or a mug from
 ## What it does
 
 - **Products without a model.** Bottle, can, box, phone, book and mug are built from millimetres. Write two lines on the label, or wrap your own picture around it and set its place, size and turn.
-- **Your own models.** GLB files up to 60 MB and 2 million triangles, checked before they are opened. Up to six products share a set.
+- **Your own models.** GLB files up to 60 MB and 2 million triangles, checked before they are opened. Up to six products share a set. Drop several files at once: models go onto the table, pictures onto the labels.
 - **Light you can grab.** Up to four softboxes, strips, round lamps and spots. Move them on a plan of the set, change their size, height, power, beam and gel. Six finished looks, each for a bright room and a dark one.
 - **Paper and floor.** Coloured paper, two colours, your own background picture, or nothing at all. The floor is matt, glossy or a mirror.
 - **A real camera.** Orbit, height, focal length, depth of field, white balance and exposure, in five formats. Keep up to twelve angles.
@@ -18,6 +18,8 @@ A photo studio for products, in the browser. Build a bottle, a box or a mug from
 - **Films:** one full turn as WebM, 2 to 20 seconds.
 - **360° pages:** one HTML file that turns by dragging and needs no connection.
 - Undo and redo for everything, a draft that is still there tomorrow, a keyboard shortcut for nearly everything (press `?`), 20 languages, a dark room, and it works offline.
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and this new one. The button in the header changes between them, and a cookie remembers the choice. The branch `new-design` holds the finished state of the new design, [`main`](https://github.com/Deadlymind/scenestage/tree/main) the classic one. `.github/workflows/publish.yml` on `main` builds both and publishes them together, and `src/design/` explains how the change works.
 
 ## How the light works
 
@@ -31,7 +33,7 @@ The picture is drawn with [three.js](https://threejs.org), but not in one go. A 
 
 ## Privacy
 
-There is no server that could take a file. Pictures and models are read, lit and photographed by the browser. The last set stays in the storage of that browser until it is replaced or cleared on the privacy page. No accounts, no cookies, no analytics.
+There is no server that could take a file. Pictures and models are read, lit and photographed by the browser. The last set stays in the storage of that browser until it is replaced or cleared on the privacy page. No accounts and no analytics. The one cookie there is remembers the design if you change it.
 
 ## Development
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeProvider, useTheme } from "next-themes";
 import { type ReactNode, useRef } from "react";
+import { DesignSwitch } from "@/design/DesignSwitch";
 import { Kit, LoadoutButton } from "@/kit";
 import { loadout, name, source } from "./about";
 import { LanguageMenu } from "./language";
@@ -30,13 +31,14 @@ function Rail() {
   return (
     <header className="rail">
       <Link href="/" className="brand" translate="no">
-        <img src="/icon.svg" alt="" width={32} height={32} />
+        <img src="/kit/icons/scenestage.svg" alt="" width={32} height={32} />
         {name}
       </Link>
       <nav className="rail-pages" aria-label="Pages">
         {links()}
       </nav>
       <div className="rail-tools">
+        <DesignSwitch here="new" />
         <LanguageMenu />
         <button type="button" className="rail-button" aria-label="Toggle theme" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
           <Sun size={19} className="only-dark" aria-hidden="true" />
@@ -48,7 +50,10 @@ function Rail() {
         <LoadoutButton />
       </div>
       <div ref={menu} id="pages" popover="auto" className="drop">
-        <nav aria-label="Menu">{links(() => menu.current?.hidePopover())}</nav>
+        <nav aria-label="Menu">
+          {links(() => menu.current?.hidePopover())}
+          <DesignSwitch here="new" row />
+        </nav>
       </div>
     </header>
   );

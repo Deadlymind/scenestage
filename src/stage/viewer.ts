@@ -34,7 +34,7 @@ turn.style.setProperty("--first","url("+frames[0]+")");
 const kept=frames.map(source=>Object.assign(new Image,{src:source}));
 const playLabel=button.textContent,pauseLabel=button.dataset.pause;
 let i=0,timer=0,start=null;slider.max=frames.length-1;
-function go(k){i=(k%frames.length+frames.length)%frames.length;slider.value=i;img.src=frames[i]}
+function go(k){i=(k%frames.length+frames.length)%frames.length;slider.value=i;slider.setAttribute("aria-valuetext",Math.round(i*360/frames.length)+"°");img.src=frames[i]}
 function stop(){clearInterval(timer);timer=0;button.textContent=playLabel}
 button.onclick=()=>{if(timer)stop();else{button.textContent=pauseLabel;timer=setInterval(()=>go(i+1),Math.max(60,4000/frames.length))}};
 turn.onpointerdown=e=>{if(!e.isPrimary||e.button!==0||start)return;stop();turn.setPointerCapture(e.pointerId);start=[e.clientX,i,e.pointerId]};

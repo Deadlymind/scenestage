@@ -1,8 +1,8 @@
 // Small tools that turn drawings into solid shapes. Everything is in
 // millimetres here; the stage makes it smaller.
 import { BufferAttribute, BufferGeometry, Shape, ShapeUtils, Vector2 } from "three";
+import { long, type Point } from "./lines";
 
-export type Point = readonly [number, number];
 type Uv = (x: number, y: number, z: number) => readonly [number, number];
 
 class Mesh {
@@ -27,24 +27,6 @@ class Mesh {
   }
 }
 
-/** A smooth curve through a drawing: from a to d, pulled towards b and c. */
-export function curve(a: Point, b: Point, c: Point, d: Point, steps = 14): Point[] {
-  return Array.from({ length: steps + 1 }, (_, step) => {
-    const t = step / steps;
-    const s = 1 - t;
-    const w = [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t];
-    return [a[0] * w[0] + b[0] * w[1] + c[0] * w[2] + d[0] * w[3], a[1] * w[0] + b[1] * w[1] + c[1] * w[2] + d[1] * w[3]] as const;
-  });
-}
-
-/** A part of a circle, angles in degrees, counted from the right and upwards. */
-export function arc(x: number, y: number, radius: number, from: number, to: number, steps = 8): Point[] {
-  return Array.from({ length: steps + 1 }, (_, step) => {
-    const angle = ((from + ((to - from) * step) / steps) * Math.PI) / 180;
-    return [x + radius * Math.cos(angle), y + radius * Math.sin(angle)] as const;
-  });
-}
-
 /**
  * Turns drawings of the outline, from the bottom to the top, around the upright
  * axis. Every run is smooth in itself; where two runs meet there is an edge.
@@ -52,7 +34,7 @@ export function arc(x: number, y: number, radius: number, from: number, to: numb
  */
 export function lathe(runs: readonly (readonly Point[])[], round = 128, ribs?: { count: number; depth: number }): BufferGeometry {
   const mesh = new Mesh();
-  const lengths = runs.map((run) => run.slice(1).reduce((sum, point, at) => sum + Math.hypot(point[0] - run[at][0], point[1] - run[at][1]), 0));
+  const lengths = runs.map(long);
   const total = lengths.reduce((sum, length) => sum + length, 0) || 1;
   let before = 0;
   runs.forEach((run, which) => {

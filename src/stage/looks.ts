@@ -186,11 +186,19 @@ export const looks: Record<LookId, Look> = {
 /** Lamps, paper, floor and white balance of a look. The products and the framing stay. */
 export function light(set: StageSet, id: LookId, room: RoomLight = "bright"): StageSet {
   const recipe = looks[id].recipe[room];
+  // A lamp keeps its id, so that the chosen one stays chosen. After one was removed, another may already have the usual name.
+  const ids = new Set(set.lamps.slice(0, recipe.lamps.length).map((one) => one.id));
+  const free = () => {
+    let number = 1;
+    while (ids.has(`lamp-${number}`)) number++;
+    ids.add(`lamp-${number}`);
+    return `lamp-${number}`;
+  };
   return {
     ...set,
     look: id,
     room,
-    lamps: recipe.lamps.map((given, index) => lamp({ ...given, id: set.lamps[index]?.id ?? `lamp-${index + 1}` })),
+    lamps: recipe.lamps.map((given, index) => lamp({ ...given, id: set.lamps[index]?.id ?? free() })),
     fill: recipe.fill,
     backdrop: { ...plainBackdrop, paper: recipe.paper, light: recipe.light },
     floor: { kind: recipe.floor ?? "matt", shadows: true },

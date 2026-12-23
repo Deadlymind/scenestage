@@ -1,4 +1,4 @@
-import { Box3, Vector3 } from "three";
+import { Box3, Vector2, Vector3 } from "three";
 import { expect, it } from "vitest";
 import { sizeOf } from "../measure";
 import { product, samples, shapes } from "../set";
@@ -39,8 +39,50 @@ it("builds every shape in the size that was asked for", () => {
     const size = check(solids[kind]?.(one.dims) as Solid, kind);
     const wanted = sizeOf(one);
     expect(Math.abs(size.y - wanted.height), `height of the ${kind}`).toBeLessThan(2.5);
-    expect(Math.abs(size.x - wanted.width), `width of the ${kind}`).toBeLessThan(6);
+    // The keys of a phone stand out by 0.6 mm on both sides.
+    expect(Math.abs(size.x - wanted.width), `width of the ${kind}`).toBeLessThan(1.3);
   }
+});
+
+it("prints every label true to size", () => {
+  for (const kind of shapes) {
+    const one = product(kind);
+    const { parts, sheet } = solids[kind]?.(one.dims) as Solid;
+    if (!sheet) throw new Error(`the ${kind} has no sheet`);
+    const round = kind === "bottle" || kind === "can" || kind === "mug";
+    let checked = 0;
+    for (const { shape, stuff } of parts) {
+      if (stuff !== "label" && stuff !== "glow") continue;
+      const [at, uv, facing, index] = [shape.getAttribute("position"), shape.getAttribute("uv"), shape.getAttribute("normal"), shape.index];
+      if (!index) throw new Error("no triangles");
+      for (let corner = 0; corner < index.count; corner += 3) {
+        const ids = [0, 1, 2].map((step) => index.getX(corner + step));
+        const out = new Vector3().fromBufferAttribute(facing, ids[0]);
+        // The upper edges of a book and the inside of its spine carry the colour of the cover, not a piece of the picture.
+        if (!round && (Math.abs(out.y) > 0.5 || (kind === "book" && out.x > 0.5))) continue;
+        for (const [from, to] of [[0, 1], [1, 2], [2, 0]]) {
+          const [a, b] = [from, to].map((step) => new Vector3().fromBufferAttribute(at, ids[step]));
+          const [p, q] = [from, to].map((step) => new Vector2().fromBufferAttribute(uv, ids[step]));
+          const real = a.distanceTo(b);
+          // Up and down along a round product, also where it bends. Around it, only where it is widest: at its neck a can gathers the print.
+          const upwards = Math.abs(p.x - q.x) < 1e-6;
+          const widest = Math.abs(a.y - b.y) < 1e-6 && Math.hypot(a.x, a.z) > one.dims.width / 2 - 0.01;
+          if (round ? !(upwards || widest) || real < 0.2 : real < 10) continue;
+          const printed = Math.hypot((p.x - q.x) * sheet.width, (p.y - q.y) * sheet.height);
+          expect(printed / real, `${kind}: ${real.toFixed(1)} mm`).toBeCloseTo(1, 2);
+          checked++;
+        }
+      }
+    }
+    expect(checked, kind).toBeGreaterThan(5);
+  }
+});
+
+it("says how wide a mug is with its handle", () => {
+  // Half of the handle's 8.6 mm lies outside of its middle line, which is 27.3 mm away from the wall.
+  const mug = product("mug");
+  expect(sizeOf(mug).width).toBeCloseTo(82 + 94 * 0.29 + 4.3, 5);
+  expect(Math.round(check(solids.mug?.(mug.dims) as Solid, "mug").x)).toBe(114);
 });
 
 it("builds shapes at the ends of their ranges too", () => {

@@ -1,10 +1,11 @@
 // Bottle, can, box, phone, book and mug, built from a few measurements.
 import type { BufferGeometry } from "three";
 import { Box3, CatmullRomCurve3, TorusGeometry, TubeGeometry, Vector3 } from "three";
-import { handle as handleOf } from "../measure";
+import { grip, handle as handleOf } from "../measure";
 import { clamp, type Kind } from "../set";
-import { bezel as bezelOf, bottleSide, mugBand, phoneCorner, type Sheet, sheetOf } from "../sheet";
-import { arc, box, curve, cutOut, lathe, outline, plate, type Point, rim, type Side } from "./geometry";
+import { bezel as bezelOf, bottleSide, canSide, mugBand, phoneCorner, type Sheet, sheetOf } from "../sheet";
+import { box, cutOut, lathe, outline, plate, rim, type Side } from "./geometry";
+import { arc, curve } from "./lines";
 
 /** What a part is made of. The colours come from the product. */
 /** "core" is never seen. It fills the foot of a product, so that no light creeps in under it. */
@@ -49,11 +50,6 @@ export function can(dims: Sizes): Solid {
   const { height, width } = dims;
   const r = width / 2;
   const h = height;
-  const print = [
-    curve([r * 0.85, 4.6], [r * 0.95, 6.6], [r, 9], [r, 13], 8),
-    [[r, 13], [r, h - 15]] as Point[],
-    curve([r, h - 15], [r, h - 9], [r * 0.87, h - 6.6], [r * 0.848, h - 3.2], 12),
-  ];
   // The lid sits a little lower than the rim, as on every can.
   const steel = lathe([
     [[0, 9], [r * 0.5, 8.2], [r * 0.64, 4], [r * 0.69, 0.6], [r * 0.73, 0], [r * 0.77, 0.5], [r * 0.85, 4.6]],
@@ -76,7 +72,7 @@ export function can(dims: Sizes): Solid {
   mouth.translate(0, lid + 0.05, r * 0.4);
   return {
     parts: [
-      { stuff: "label", shape: lathe(print) },
+      { stuff: "label", shape: lathe(canSide(dims)) },
       { stuff: "steel", shape: steel },
       { stuff: "steel", shape: tab },
       { stuff: "steel", shape: rivet },
@@ -238,7 +234,7 @@ export function mug(dims: Sizes): Solid {
       [r - 2, low - 2],
     ].map(([x, y]) => new Vector3(x, y, 0)),
   );
-  const handle = new TubeGeometry(path, 72, 4.3, 20, false);
+  const handle = new TubeGeometry(path, 72, grip, 20, false);
   handle.scale(1, 1, 1.5);
   const [from, to] = mugBand(height);
   const parts: Part[] = [

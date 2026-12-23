@@ -29,7 +29,7 @@ type Props = { product: Product; onLabel: (next: Partial<Label>, what?: string) 
 
 export function LabelEditor({ product, onLabel, onPicture }: Props) {
   const { label } = product;
-  const { field, pick } = usePicker(pictureTypes, onPicture);
+  const { field, pick } = usePicker(pictureTypes, ([file]) => onPicture(file));
   const range = ranges.label;
   return (
     <Group title="Label">

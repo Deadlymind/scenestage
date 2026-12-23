@@ -44,18 +44,20 @@ export function FilmDialog({ set, onClose, onPage }: { set: StageSet; onClose: (
           </>
         ) : (
           <>
-            <Range name="Length" unit="s" step={0.5} min={filmSeconds[0]} max={filmSeconds[1]} value={order.seconds} onChange={(seconds) => setOrder({ ...order, seconds })} />
-            <Choice label="Shorter side" options={filmSizes.map((size) => ({ id: String(size), name: `${size} px` }))} value={String(order.size)} onChange={(size) => setOrder({ ...order, size: Number(size) })} />
-            <Choice label="Pictures per second" options={filmRates.map((rate) => ({ id: String(rate), name: String(rate) }))} value={String(order.rate)} onChange={(rate) => setOrder({ ...order, rate: Number(rate) as FilmOrder["rate"] })} />
-            <Choice
-              label="Direction"
-              options={[
-                { id: "1", name: "Anticlockwise", icon: <RotateCcw size={18} aria-hidden="true" /> },
-                { id: "-1", name: "Clockwise", icon: <RotateCw size={18} aria-hidden="true" /> },
-              ]}
-              value={String(order.way)}
-              onChange={(way) => setOrder({ ...order, way: way === "1" ? 1 : -1 })}
-            />
+            <fieldset className="dialog-fields" disabled={job.share !== null}>
+              <Range name="Length" unit="s" step={0.5} min={filmSeconds[0]} max={filmSeconds[1]} value={order.seconds} onChange={(seconds) => setOrder({ ...order, seconds })} />
+              <Choice label="Shorter side" options={filmSizes.map((size) => ({ id: String(size), name: `${size} px` }))} value={String(order.size)} onChange={(size) => setOrder({ ...order, size: Number(size) })} />
+              <Choice label="Pictures per second" options={filmRates.map((rate) => ({ id: String(rate), name: String(rate) }))} value={String(order.rate)} onChange={(rate) => setOrder({ ...order, rate: Number(rate) as FilmOrder["rate"] })} />
+              <Choice
+                label="Direction"
+                options={[
+                  { id: "1", name: "Anticlockwise", icon: <RotateCcw size={18} aria-hidden="true" /> },
+                  { id: "-1", name: "Clockwise", icon: <RotateCw size={18} aria-hidden="true" /> },
+                ]}
+                value={String(order.way)}
+                onChange={(way) => setOrder({ ...order, way: way === "1" ? 1 : -1 })}
+              />
+            </fieldset>
             <p className="fine">{t("One full turn in {count} pictures of {width} × {height} px. It repeats without a jump.", { count: pictures, width, height })}</p>
             {set.backdrop.kind === "none" ? <p className="fine">A film has no transparency. White takes its place.</p> : null}
             {job.share === null ? (

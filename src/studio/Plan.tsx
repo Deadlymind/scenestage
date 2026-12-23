@@ -109,7 +109,7 @@ export function Plan({ set, tab, lamp: chosen, product: picked, onTab, onLamp, o
         <g className="plan-beams">
           {plan.lamps.map(({ lamp, beam }) => (lamp.on && lamp.power > 0 ? <polygon key={lamp.id} points={beam} fill={lamp.colour} fillOpacity={0.16 + 0.46 * Math.min(1, lamp.power / 160)} /> : null))}
         </g>
-        {plan.products.map(({ product, x, y, turn, width, depth, round }) => (
+        {plan.products.map(({ product, x, y, turn, width, depth, round, handle }) => (
           // biome-ignore lint/a11y/useSemanticElements: a button element cannot stand in a drawing
           <g
             key={product.id}
@@ -133,6 +133,7 @@ export function Plan({ set, tab, lamp: chosen, product: picked, onTab, onLamp, o
               changeProduct(product.id, { x: clamp(product.x + by.x, ...ranges.product.x), z: clamp(product.z + by.z, ...ranges.product.z) }, `product-place-${product.id}`);
             }}
           >
+            {handle ? <rect y={-handle.thick / 2} width={width / 2 + handle.long} height={handle.thick} fill={product.tint ?? product.body} /> : null}
             {round ? <circle r={width / 2} fill={product.tint ?? product.body} /> : <rect x={-width / 2} y={-depth / 2} width={width} height={depth} fill={product.tint ?? product.body} />}
           </g>
         ))}

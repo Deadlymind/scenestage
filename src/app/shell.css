@@ -107,6 +107,10 @@
 .drop a:is(:hover, [aria-current]) {
   background: color-mix(in srgb, var(--paper) 18%, var(--ink));
 }
+.drop .ld-design-row {
+  margin-block-start: 0.4rem;
+  border-block-start: 1px solid color-mix(in srgb, var(--paper) 30%, var(--ink));
+}
 .drop :focus-visible {
   outline-color: var(--paper);
   outline-offset: -3px;
@@ -157,7 +161,9 @@ main:focus {
   :root {
     --rail: 3.5rem;
   }
-  .rail-pages {
+  /* The button for the other design is in the menu then. */
+  .rail-pages,
+  .rail .ld-lang.ld-design {
     display: none;
   }
   .rail-menu {

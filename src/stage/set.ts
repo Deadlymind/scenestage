@@ -306,8 +306,20 @@ function readCamera(value: unknown): Camera {
   };
 }
 
-const list = <T>(value: unknown, read: (entry: unknown) => T | null, most: number): T[] =>
-  Array.isArray(value) ? value.map(read).filter((entry): entry is T & NonNullable<T> => entry !== null).slice(0, most) : [];
+/** Reads a list. No two of its things have the same id: whoever changes one of them would change both. */
+function list<T extends { id: string }>(value: unknown, read: (entry: unknown) => T | null, most: number): T[] {
+  if (!Array.isArray(value)) return [];
+  const known = new Set<string>();
+  return value
+    .map(read)
+    .filter((entry): entry is T & NonNullable<T> => entry !== null)
+    .slice(0, most)
+    .map((entry) => {
+      const own = known.has(entry.id) ? { ...entry, id: newId() } : entry;
+      known.add(own.id);
+      return own;
+    });
+}
 
 /** Makes a set out of something that was stored or handed over, or null when it is none. */
 export function readSet(value: unknown): StageSet | null {

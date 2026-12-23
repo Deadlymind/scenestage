@@ -30,11 +30,13 @@ export function PageDialog({ set, onClose }: { set: StageSet; onClose: () => voi
       <TurnPreview set={set} seconds={6} way={1} steps={frames} running={job.share === null} />
       <div className="dialog-form">
         <p>One HTML file that turns by dragging, with the arrow keys or by itself. It needs no connection and no other files.</p>
-        <label className="text-field">
-          <span>Title</span>
-          <input type="text" maxLength={80} value={title} data-user-content="" onChange={(event) => setTitle(event.target.value)} />
-        </label>
-        <Choice label="Pictures for one turn" options={pageFrames.map((count) => ({ id: String(count), name: String(count) }))} value={String(frames)} onChange={(count) => setFrames(Number(count))} />
+        <fieldset className="dialog-fields" disabled={job.share !== null}>
+          <label className="text-field">
+            <span>Title</span>
+            <input type="text" maxLength={80} value={title} data-user-content="" onChange={(event) => setTitle(event.target.value)} />
+          </label>
+          <Choice label="Pictures for one turn" options={pageFrames.map((count) => ({ id: String(count), name: String(count) }))} value={String(frames)} onChange={(count) => setFrames(Number(count))} />
+        </fieldset>
         <p className="fine">More pictures turn more smoothly and make a larger file.</p>
         {job.share === null ? (
           <button type="button" className="btn btn-main" onClick={() => void make()}>

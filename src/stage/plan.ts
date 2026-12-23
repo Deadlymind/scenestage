@@ -2,10 +2,10 @@
 // Lamps stand between 35 cm and 3.5 m away, products are a few centimetres
 // wide, so distances are drawn on a logarithmic scale and the products large.
 import { plural, rtl, t } from "@/i18n";
-import { boundsOf, sizeOf, standing } from "./measure";
+import { unit } from "./framing";
+import { boundsOf, grip, handle, sizeOf, standing } from "./measure";
 import { lampNames } from "./names";
 import { clamp, full, type Lamp, type Product, ranges, type StageSet } from "./set";
-import { unit } from "./framing";
 
 const [near, far] = ranges.lamp.distance;
 const inner = 0.44;
@@ -25,7 +25,17 @@ export type PlanLamp = {
   /** The light it throws, as a polygon. */
   beam: string;
 };
-export type PlanProduct = { product: Product; x: number; y: number; turn: number; width: number; depth: number; round: boolean };
+export type PlanProduct = {
+  product: Product;
+  x: number;
+  y: number;
+  turn: number;
+  width: number;
+  depth: number;
+  round: boolean;
+  /** How far the handle of a mug reaches out, and how thick it is. It shows which way the mug is turned. */
+  handle: { long: number; thick: number } | null;
+};
 export type Plan = { lamps: PlanLamp[]; products: PlanProduct[]; /** Plan units per millimetre around the products. */ scale: number };
 
 const rounded = (value: number) => Math.round(value * 100) / 100;
@@ -58,7 +68,17 @@ export function planOf(set: StageSet, scale = 0.27 / Math.max(boundsOf(set).radi
       const { x, z } = standing(product, set.camera.turn);
       const size = sizeOf(product);
       const round = product.kind === "bottle" || product.kind === "can" || product.kind === "vase" || product.kind === "mug";
-      return { product, x: x * unit * scale, y: z * unit * scale, turn: -(product.turn + set.camera.turn), width: (product.kind === "mug" ? product.dims.width : size.width) * scale, depth: size.depth * scale, round };
+      const mug = product.kind === "mug";
+      return {
+        product,
+        x: x * unit * scale,
+        y: z * unit * scale,
+        turn: -(product.turn + set.camera.turn),
+        width: (mug ? product.dims.width : size.width) * scale,
+        depth: size.depth * scale,
+        round,
+        handle: mug ? { long: (handle(product.dims.height) + grip) * scale, thick: grip * 2 * scale } : null,
+      };
     }),
   };
 }
@@ -88,10 +108,15 @@ export function lightingPlan(set: StageSet): string {
   const r = 380;
   const [cx, cy] = [450, 470];
   const place = (x: number, y: number) => `translate(${rounded(cx + x * r)} ${rounded(cy + y * r)})`;
+  const drawn = ({ x, y, turn, width, depth, round, handle }: PlanProduct) => {
+    const [wide, deep] = [rounded(width * r), rounded(depth * r)];
+    const bar = handle ? `<rect x="0" y="${rounded((-handle.thick * r) / 2)}" width="${rounded((width / 2 + handle.long) * r)}" height="${rounded(handle.thick * r)}"/>` : "";
+    return `<g transform="${place(x, y)} rotate(${rounded(turn)})" fill="#FFFFFF" stroke="#12242B" stroke-width="2.5">${bar}${round ? `<circle r="${rounded(wide / 2)}"/>` : `<rect x="${rounded(-wide / 2)}" y="${rounded(-deep / 2)}" width="${wide}" height="${deep}"/>`}</g>`;
+  };
   const right = rtl();
   const row = 150;
   const list = Math.ceil(set.lamps.length / 2);
-  const height = 960 + list * row;
+  const height = 988 + list * row;
   const words = lamps.map(({ lamp }, at) => {
     const x = right ? (at % 2 ? 420 : 840) : at % 2 ? 480 : 60;
     const y = 960 + Math.floor(at / 2) * row;
@@ -105,9 +130,9 @@ export function lightingPlan(set: StageSet): string {
 <title>${escaped(t("Lighting plan"))}</title><rect width="900" height="${height}" fill="#FFFFFF"/>
 <path d="M ${cx - r * 0.72} ${cy - r * 0.98} H ${cx + r * 0.72} V ${cy + r * 0.62} H ${cx - r * 0.72} Z" fill="${set.backdrop.kind === "paper" ? set.backdrop.paper : "#EEF1F2"}" fill-opacity="0.45" stroke="#12242B" stroke-width="2"/>
 ${lamps.map(({ lamp, beam }) => (lamp.on ? `<polygon points="${beam}" transform="translate(${cx} ${cy}) scale(${r})" fill="${lamp.colour}" fill-opacity="0.35"/>` : "")).join("")}
-${products.map(({ x, y, turn, width, depth, round }) => (round ? `<circle transform="${place(x, y)}" r="${rounded((width * r) / 2)}" fill="#FFFFFF" stroke="#12242B" stroke-width="2.5"/>` : `<rect transform="${place(x, y)} rotate(${rounded(turn)})" x="${rounded((-width * r) / 2)}" y="${rounded((-depth * r) / 2)}" width="${rounded(width * r)}" height="${rounded(depth * r)}" fill="#FFFFFF" stroke="#12242B" stroke-width="2.5"/>`)).join("")}
+${products.map(drawn).join("")}
 ${lamps.map(({ lamp, x, y, turn, half }, at) => `<g transform="${place(x, y)} rotate(${rounded(turn)})"><path d="M ${rounded(-half * r)} 0 H ${rounded(half * r)} L ${rounded(half * r * 0.4)} 30 H ${rounded(-half * r * 0.4)} Z" fill="#12242B"/><rect x="${rounded(-half * r)}" y="-8" width="${rounded(half * r * 2)}" height="8" fill="${lamp.colour}" stroke="#12242B" stroke-width="2"/></g><text transform="translate(${rounded(cx + x * 1.13 * r)} ${rounded(cy + y * 1.13 * r + 8)})" text-anchor="middle" font-size="24" font-weight="700">${at + 1}</text>`).join("")}
 <g transform="translate(${cx} ${cy + r * 1.02})"><path d="M -30 0 H 30 V 34 H -30 Z M -12 0 L -18 -18 H 18 L 12 0 Z"/><text y="62" text-anchor="middle" font-size="20">${escaped(t("Camera"))}, ${escaped(t("{lens} mm lens", { lens: Math.round(set.camera.lens) }))}</text></g>
 ${words.join("\n")}
-<text x="${right ? 840 : 60}" y="${height - 18}" font-size="17" fill="#4A6068">${escaped(plural(set.products.length, "{count} product on the set", "{count} products on the set"))}</text></svg>`;
+<g font-size="17" fill="#4A6068"><text x="${right ? 840 : 60}" y="${height - 44}">${escaped(t("The drawing is not to scale. The numbers are exact."))}</text><text x="${right ? 840 : 60}" y="${height - 18}">${escaped(plural(set.products.length, "{count} product on the set", "{count} products on the set"))}</text></g></svg>`;
 }

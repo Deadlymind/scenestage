@@ -1,6 +1,7 @@
 // The printed sheet that goes around a product, unrolled, in millimetres.
 // The builders of the shapes and the label editor share these measurements.
 import { clamp, type Kind } from "./set";
+import { curve, long, type Point } from "./shapes/lines";
 
 export type Sheet = {
   width: number;
@@ -36,6 +37,18 @@ export function bottleSide({ height, width, neck, shoulder, cap, band }: Sizes) 
   const label = room * (band / 100);
   return { radius, top, thin, slope, end, tall, start, foot, label, lowest: foot + 2.5 + (room - label) / 2 };
 }
+/** The printed side of a can, from the bottom to the top: it goes in at the foot and at the neck. */
+export function canSide({ height, width }: Sizes): Point[][] {
+  const r = width / 2;
+  return [
+    curve([r * 0.85, 4.6], [r * 0.95, 6.6], [r, 9], [r, 13], 8),
+    [
+      [r, 13],
+      [r, height - 15],
+    ],
+    curve([r, height - 15], [r, height - 9], [r * 0.87, height - 6.6], [r * 0.848, height - 3.2], 12),
+  ];
+}
 /** The straight part of a mug that is printed. */
 export const mugBand = (height: number): readonly [from: number, to: number] => [height * 0.16, height - 4.9];
 /** The edge around the screen of a phone. */
@@ -51,7 +64,8 @@ export function sheetOf(kind: Kind, dims: Sizes): Sheet | null {
       return wrapped(radius, label, true);
     }
     case "can":
-      return wrapped(width / 2, height - 7.8, false);
+      // The paper follows the bends, so it is a little longer than the can is tall there.
+      return wrapped(width / 2, canSide(dims).reduce((sum, line) => sum + long(line), 0), false);
     case "mug": {
       const [from, to] = mugBand(height);
       return wrapped(width / 2, to - from, false);

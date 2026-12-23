@@ -46,8 +46,15 @@ export function productAt(set: StageSet, eye: View, x: number, y: number): Produ
   return best?.product ?? null;
 }
 
+/** The part of the table a product stands on, in millimetres from the middle of the turntable. */
+export type Spot = { left: number; right: number; back: number; front: number };
+export function spotOf(product: Product): Spot {
+  const all = outline(product);
+  const [xs, zs] = [all.map(([x]) => product.x + x), all.map(([, z]) => product.z + z)];
+  return { left: Math.min(...xs), right: Math.max(...xs), back: Math.min(...zs), front: Math.max(...zs) };
+}
 /** How far the products reach on the table, for finding a free place. There has to be one at least. */
-export function widest(set: Pick<StageSet, "products">): { left: number; right: number } {
-  const all = set.products.flatMap((product) => outline(product).map(([x]) => product.x + x));
-  return { left: Math.min(...all), right: Math.max(...all) };
+export function widest(set: Pick<StageSet, "products">): Spot {
+  const all = set.products.map(spotOf);
+  return { left: Math.min(...all.map(({ left }) => left)), right: Math.max(...all.map(({ right }) => right)), back: Math.min(...all.map(({ back }) => back)), front: Math.max(...all.map(({ front }) => front)) };
 }

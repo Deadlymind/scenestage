@@ -1,19 +1,18 @@
 "use client";
 // The set that is being worked on: opened from the draft, from the home page
 // or as a sample, with undo, and kept on this device.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Task, takeOver } from "@/handover";
 import { trio } from "@/home/sets";
 import { t } from "@/i18n";
 import { type History, toast, useDraft, useHistory } from "@/kit";
 import { setLook, useLook, useRoom } from "@/look";
 import { files } from "@/stage/files";
-import { staged } from "@/stage/looks";
-import { type LookId, readSet, type RoomLight, type StageSet } from "@/stage/set";
+import { readSet, type StageSet } from "@/stage/set";
 import { draftKey, rememberOwn, setAside } from "@/work";
+import { isSample, resembles, sample } from "./sample";
 
 const idsOf = (products: StageSet["products"]) => products.map(({ id }) => id).join();
-const sample = (look: LookId, room: RoomLight): StageSet => staged(trio, look, room, { turn: 0, tilt: 11, lens: 62, format: "1:1" });
 
 export type OpenSet = {
   history: History<StageSet>;
@@ -21,8 +20,8 @@ export type OpenSet = {
   open: boolean;
   /** True while the sample has not been touched. */
   fresh: boolean;
-  /** The products of the sample are on the table, or about to be. There is a finished picture of them. */
-  pictured: boolean;
+  /** There is a finished picture of the sample. It shows just this set, one that began like that, or something else altogether. */
+  pictured: "same" | "like" | null;
   missing: readonly string[];
   /** The set is on its way into the browser's storage, there already, or refused. The sample is not kept. */
   keeping: "waiting" | "kept" | "refused" | null;
@@ -77,7 +76,7 @@ export function useSet(): OpenSet {
       toast(t("The set from the other page is on the table."), { id: "handed", description: t("Your last set is one step back."), action: { label: t("Bring it back"), onClick: () => set(old) } });
     } else reset(first);
     setMine(Boolean(handed ?? old));
-    setSampled(!(handed ?? old));
+    setSampled(handed ? resembles(handed.set) : !old);
     setTask(handed?.task ?? null);
     setOpen(true);
     await fetchFiles(first);
@@ -100,7 +99,7 @@ export function useSet(): OpenSet {
     if (open) setLook(value.look);
   }, [open, value.look]);
 
-  const pictured = sampled && idsOf(value.products) === idsOf(trio);
+  const pictured = useMemo(() => (!sampled || idsOf(value.products) !== idsOf(trio) ? null : isSample(value) ? "same" : "like"), [sampled, value]);
   const keeping = draft.refused ? "refused" : draft.pending ? "waiting" : draft.savedAt ? "kept" : null;
   return { history, open, fresh, pictured, missing, keeping, task };
 }

@@ -48,6 +48,19 @@ it("repairs what it reads instead of trusting it", () => {
   expect(set.floor).toEqual({ kind: "matt", shadows: true });
 });
 
+it("parts what was stored under one id", () => {
+  // Until 23 December 2026 a new gel could give two lamps the same id. Such sets are in people's browsers.
+  const set = staged([product("can", { id: "a" }), product("can", { id: "a" })], "studio");
+  const read = readSet(JSON.parse(JSON.stringify({ ...set, lamps: set.lamps.map((lamp) => ({ ...lamp, id: "lamp-2" })), angles: [1, 2].map((number) => ({ id: "x", name: `Angle ${number}`, camera: set.camera })) })));
+  for (const list of [read?.products, read?.lamps, read?.angles]) {
+    expect(list).toHaveLength(2);
+    expect(new Set(list?.map(({ id }) => id)).size).toBe(2);
+  }
+  // Nothing else has changed, and the first one keeps its id.
+  expect(read?.lamps[0].id).toBe("lamp-2");
+  expect(read?.lamps.map(({ angle }) => angle)).toEqual(set.lamps.map(({ angle }) => angle));
+});
+
 it("gives back every finished light as it was stored", () => {
   for (const look of lookIds)
     for (const room of ["bright", "dark"] as const) {

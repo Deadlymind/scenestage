@@ -38,6 +38,15 @@ it("rejects what is not a GLB, and files that need other files", () => {
   expect(() => checkGLB(model({ images: [{ uri: "https://example.com/test.png" }] }))).toThrow(/External/);
 });
 
+it("notices a file that was cut off on its way", () => {
+  const whole = model();
+  for (const length of [30, whole.byteLength - 36, whole.byteLength - 1]) expect(() => checkGLB(whole.slice(0, length))).toThrow(/not complete/);
+  // One with something behind its end is no GLB either, but not because anything is missing.
+  const longer = new Uint8Array(whole.byteLength + 4);
+  longer.set(new Uint8Array(whole));
+  expect(() => checkGLB(longer.buffer)).toThrow(/binary glTF/);
+});
+
 it("says what to do when the definition makes no sense", () => {
   for (const changes of [{ meshes: [null] }, { meshes: [{ primitives: 5 }] }, { nodes: [{ mesh: 0, children: 1 }] }, { scenes: [null] }, { images: [null] }]) expect(() => checkGLB(model(changes))).toThrow(/Export the model again/);
 });

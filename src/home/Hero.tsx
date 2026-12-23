@@ -24,7 +24,7 @@ import { trio } from "./sets";
 /** The photo is a square in the picture that fills the whole first screen: as large as its frame, see home.css. */
 const side = { width: 1.08, height: 0.94 };
 type Moved = Record<number, Partial<Pick<Lamp, "angle" | "height">>>;
-type Print = { address: string; blob: Blob; width: number; height: number };
+type Print = { address: string; blob: Blob; width: number; height: number; name: string };
 
 /** What can be done with the set right now. */
 const hints: Record<Exclude<Mood, "failed">, string> = {
@@ -117,7 +117,8 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
       const long = opened.exposures(1600, 1600) < 20 ? 1200 : 1600;
       const { blob, width, height } = await photo(opened, set, "png", long, watch);
       watch.signal.throwIfAborted();
-      setPrint({ blob, width, height, address: URL.createObjectURL(blob) });
+      // Named after the light it was taken in. The room may have another one by the time it is saved.
+      setPrint({ blob, width, height, address: URL.createObjectURL(blob), name: fileName(`${t("Product")} ${look} ${width}x${height}`, "png") });
     }, "The picture could not be taken.");
   };
 
@@ -176,7 +177,7 @@ export function Hero({ turn, onTurn }: { turn: number; onTurn: (turn: number) =>
               <bdi dir="ltr" data-user-content="">
                 {print.width} × {print.height} px, {readableSize(print.blob.size)}
               </bdi>
-              <button type="button" className="btn btn-main" onClick={() => save(print.blob, fileName(`${t("Product")} ${look}`, "png"))}>
+              <button type="button" className="btn btn-main" onClick={() => save(print.blob, print.name)}>
                 <Download size={18} aria-hidden="true" />
                 Download PNG
               </button>
