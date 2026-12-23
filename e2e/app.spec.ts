@@ -117,6 +117,12 @@ test("opens with a set, changes the label, undoes it, takes the picture and find
   await enter(page);
   await expect(stage(page)).toHaveAttribute("data-state", "asleep");
   await expect(page.locator(".poster")).toBeVisible();
+  // Somebody who reaches for the header wants another page, language or design: the lamps stay off, or that would take longer.
+  const theme = page.getByRole("button", { name: "Toggle theme" });
+  await theme.hover();
+  await theme.press("Shift");
+  await page.waitForTimeout(400);
+  await expect(stage(page)).toHaveAttribute("data-state", "asleep");
   const title = field(page, "Name");
   const first = await title.inputValue();
   await title.fill("Lather");

@@ -35,6 +35,8 @@ function whenIdle(work: () => void): () => void {
 /** Who saves data, or has no graphics chip, keeps the still picture until they take hold of it. */
 const waits = () => Boolean((navigator as Saving).connection?.saveData) || !hasChip();
 const signs = ["pointermove", "pointerdown", "keydown"] as const;
+/** A hand in the header wants another page, language or design. Warming up the lamps would only keep a slow device from that. */
+const inHeader = ({ target }: Event) => target instanceof Element && target.closest(".rail") !== null;
 
 export function useLive(canvas: RefObject<HTMLCanvasElement | null>, scene: Scene | null, { goal, alert, onStudio }: Options = {}): Staged {
   const [state, setState] = useState<Staged["state"]>("still");
@@ -71,9 +73,12 @@ export function useLive(canvas: RefObject<HTMLCanvasElement | null>, scene: Scen
 
   useEffect(() => {
     if (state !== "asleep" || !alert) return;
-    for (const sign of signs) window.addEventListener(sign, begin, { passive: true, once: true });
+    const stir = (event: Event) => {
+      if (!inHeader(event)) begin();
+    };
+    for (const sign of signs) window.addEventListener(sign, stir, { passive: true });
     return () => {
-      for (const sign of signs) window.removeEventListener(sign, begin);
+      for (const sign of signs) window.removeEventListener(sign, stir);
     };
   }, [state, alert, begin]);
 
