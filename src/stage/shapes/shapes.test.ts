@@ -47,8 +47,8 @@ it("builds every shape in the size that was asked for", () => {
 it("prints every label true to size", () => {
   for (const kind of shapes) {
     const one = product(kind);
-    const { parts, sheet } = solids[kind]?.(one.dims) as Solid;
-    if (!sheet) throw new Error(`the ${kind} has no sheet`);
+    const { parts, sheet } = solids[kind]?.(one.dims) ?? {};
+    if (!parts || !sheet) throw new Error(`the ${kind} has no sheet`);
     const round = kind === "bottle" || kind === "can" || kind === "mug";
     let checked = 0;
     for (const { shape, stuff } of parts) {
@@ -62,7 +62,7 @@ it("prints every label true to size", () => {
         if (!round && (Math.abs(out.y) > 0.5 || (kind === "book" && out.x > 0.5))) continue;
         for (const [from, to] of [[0, 1], [1, 2], [2, 0]]) {
           const [a, b] = [from, to].map((step) => new Vector3().fromBufferAttribute(at, ids[step]));
-          const [p, q] = [from, to].map((step) => new Vector2().fromBufferAttribute(uv, ids[step]));
+          const [p, q] = [from, to].map((step) => new Vector2(uv.getX(ids[step]), uv.getY(ids[step])));
           const real = a.distanceTo(b);
           // Up and down along a round product, also where it bends. Around it, only where it is widest: at its neck a can gathers the print.
           const upwards = Math.abs(p.x - q.x) < 1e-6;
