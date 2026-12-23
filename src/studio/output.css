@@ -146,6 +146,14 @@ html:not([lang="en"]) .output-more > button {
   hyphens: manual;
 }
 
+/* In the sheet the five buttons share its width, so that none of them stands out of it. */
+@media (min-width: 640px) and (max-width: 1320px) {
+  html:not([lang="en"]) .output-more {
+    grid-auto-columns: minmax(min-content, 1fr);
+    justify-content: stretch;
+  }
+}
+
 /* The names of the buttons stay whole in every language. */
 @media (max-width: 1320px) {
   html:not([lang="en"]) .output-more {
