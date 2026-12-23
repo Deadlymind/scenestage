@@ -738,3 +738,20 @@ body:has(.studio) .k-toasts {
     grid-template-columns: repeat(6, minmax(4.6rem, 1fr));
   }
 }
+
+/* Longer words than the English ones stay in one piece on small phones. */
+@media (max-width: 480px) {
+  html:not([lang="en"]) .tile-add > span:last-child,
+  html:not([lang="en"]) .choice label {
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+  html:not([lang="en"]) .tiles {
+    gap: 0.35rem;
+  }
+  html:not([lang="en"]) .tile-add {
+    padding-inline: 0;
+    font-size: 0.8125rem;
+    letter-spacing: -0.01em;
+  }
+}
