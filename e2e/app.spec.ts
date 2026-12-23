@@ -169,6 +169,54 @@ test("changes the paper, and takes a picture with none at all", async ({ page, c
   expect(copied).toEqual([800, 800]);
 });
 
+test("keeps prints whole and paper under everything when the camera stands far away", async ({ page }) => {
+  await page.setViewportSize(sizes.desktop);
+  // Six mugs in a row, from the front and with the longest lens: the camera is 6 m away. Every print is a dark disc without words.
+  await page.goto("/privacy/");
+  await page.evaluate(async () => {
+    const label = { art: "words", title: "", line: "", layout: "disc", ink: "#12242B", paper: "#F6F4EE" };
+    const products = [0, 1, 2, 3, 4, 5].map((at) => ({ id: `mug${at}`, kind: "mug", x: (at - 2.5) * 135, z: 0, turn: 0, dims: { height: 94, width: 82 }, label }));
+    const lamps = [{ id: "a", shape: "softbox", angle: -40, height: 45, distance: 1100, power: 100, size: 700, colour: "#FFFFFF", beam: 140 }];
+    const camera = { turn: 0, tilt: 0, zoom: 100, x: 0, y: 0, lens: 135, stop: 0, kelvin: 6500, exposure: 0, format: "1:1" };
+    const set = { look: "studio", room: "bright", products, lamps, fill: 60, backdrop: { kind: "paper", paper: "#BFD9DB", light: 60 }, floor: { kind: "matt", shadows: true }, camera, angles: [] };
+    await new Promise((done, failed) => {
+      const open = indexedDB.open("loadout", 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("drafts");
+      open.onerror = () => failed(open.error);
+      open.onsuccess = () => {
+        const work = open.result.transaction("drafts", "readwrite");
+        work.objectStore("drafts").put({ set }, "scenestage-handover");
+        work.oncomplete = () => done(open.result.close());
+      };
+    });
+  });
+  await enter(page);
+  await choose(page, "PNG", "800 px");
+  await page.mouse.move(400, 300);
+  await expect(shutter(page)).not.toHaveAttribute("aria-disabled", "true", patient);
+  const { bytes } = await saved(page, () => shutter(page).click());
+  expect(pngSize(bytes)).toEqual({ width: 800, height: 800 });
+  const seen = await page.evaluate(async (data) => {
+    const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))]));
+    const canvas = document.createElement("canvas");
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    const pen = canvas.getContext("2d") as CanvasRenderingContext2D;
+    pen.drawImage(picture, 0, 0);
+    const line = (y: number) => {
+      const { data: values } = pen.getImageData(0, y, canvas.width, 1);
+      return Array.from({ length: canvas.width }, (_, x) => Math.max(values[x * 4], values[x * 4 + 1], values[x * 4 + 2]));
+    };
+    /** Dark pieces from the left to the right. */
+    const pieces = (values: number[]) => values.filter((value, x) => value < 90 && !(values[x - 1] < 90)).length;
+    return { prints: [380, 388, 396, 404, 412].map((y) => pieces(line(y))), lowest: Math.min(...line(canvas.height - 1)) };
+  }, bytes.toString("base64"));
+  // Print and mug are so close to each other that they showed through one another in stripes: 17 to 20 pieces.
+  expect(seen.prints).toEqual([6, 6, 6, 6, 6]);
+  // The paper ended before the lower edge of the picture, and below it was black.
+  expect(seen.lowest).toBeGreaterThan(120);
+});
+
 test("takes a model and a picture, and has both after reloading", async ({ page }) => {
   await page.setViewportSize(sizes.desktop);
   await enter(page);

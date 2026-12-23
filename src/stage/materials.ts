@@ -120,6 +120,12 @@ const fixed: Partial<Record<Stuff, Surface>> = {
   signal: { colour: "#D94624", rough: 0.36 },
 };
 
+/**
+ * A print lies a twentieth of a millimetre above what it is printed on. For a camera far away that is hardly
+ * one step of depth, and both would show through each other in stripes. So prints count as two steps closer.
+ */
+const onTop = <T extends Material>(material: T): T => Object.assign(material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 });
+
 export type Skin = { body: string; trim: string; finish: Finish; round: boolean; metalTrim: boolean; glossyTrim: boolean; ownLabel: boolean };
 export type Wardrobe = { get: (stuff: Stuff) => MeshStandardMaterial; glass: GlassLook | null; dispose: () => void };
 
@@ -137,7 +143,7 @@ export function wardrobe(stage: Shared, skin: Skin, label: Texture | null, pages
         return skin.metalTrim ? surface(stage, { colour: skin.trim, rough: 0.26, metal: 1 }) : skin.glossyTrim ? finished(stage, skin.finish, skin.trim) : surface(stage, { colour: skin.trim, rough: 0.36 });
       case "label":
         // Paper on glass or plastic is duller than what it sticks to.
-        return skin.ownLabel ? surface(stage, { colour: "#FFFFFF", rough: 0.6, map: label }) : finished(stage, skin.finish, "#FFFFFF", label);
+        return onTop(skin.ownLabel ? surface(stage, { colour: "#FFFFFF", rough: 0.6, map: label }) : finished(stage, skin.finish, "#FFFFFF", label));
       case "pages":
         return surface(stage, { colour: skin.trim, rough: 0.95, map: pages });
       case "crease": {
@@ -145,7 +151,7 @@ export function wardrobe(stage: Shared, skin: Skin, label: Texture | null, pages
         return surface(stage, { colour: `#${shade.getHexString()}`, rough: 0.9 });
       }
       case "glow": {
-        const screen = surface(stage, { colour: "#050607", rough: 0.06 });
+        const screen = onTop(surface(stage, { colour: "#050607", rough: 0.06 }));
         screen.emissive = new Color(1, 1, 1);
         screen.emissiveMap = label;
         return screen;

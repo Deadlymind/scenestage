@@ -122,6 +122,8 @@ export function lit(beams: readonly Beam[], point: Vec, facing: Vec): Rgb {
   return sum;
 }
 
+/** How far the paper reaches: to both sides, up behind the products and to the front. A long lens stands up to 16 m away, a wide one sees far to the sides. */
+export const roll = { wide: 500, high: 500, front: 400 } as const;
 export type Sweep = { start: number; radius: number; wall: number };
 /** The paper runs flat under the products, bends and goes up behind them. */
 export function sweep(bounds: Bounds): Sweep {

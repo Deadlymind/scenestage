@@ -133,7 +133,7 @@ export function phone(dims: Sizes): Solid {
     { stuff: "body", shape: plate(width - soft * 2, height - soft * 2, corner - soft, -d, true) },
     { stuff: "glow", shape: plate(width - bezel * 2, height - bezel * 2, corner - bezel, d + 0.04) },
   ];
-  const island = plate(width * 0.25, width * 0.07, width * 0.035, d + 0.08);
+  const island = plate(width * 0.25, width * 0.07, width * 0.035, d + 0.25);
   island.translate(0, height / 2 - bezel - width * 0.09, 0);
   parts.push({ stuff: "black", shape: island });
   // The cameras on the back, seen from behind on the left.

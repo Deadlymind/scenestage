@@ -77,6 +77,21 @@ export function view(camera: Camera, bounds: Bounds, aspect = formats[camera.for
   };
 }
 
+/**
+ * How far away the closest thing is that this picture can show: a product, the paper at its lower edge, or, from
+ * above, the paper that goes up behind the products from `rise` on.
+ * Depth is counted in steps, and they are the finer the further away the first one is.
+ */
+export function closest(of: View, bounds: Bounds, rise: number): number {
+  const [, high, level] = of.back;
+  const products = of.distance - bounds.radius * level - (bounds.height / 2) * high;
+  // How much the ray through the lower edge falls with every step away from the camera, and how much the one through the
+  // upper edge goes to the back. The opening of the lens reaches a little further than its middle.
+  const falls = high + (level * (1 + of.oy)) / of.sy;
+  const goes = level + (high * (1 - of.oy)) / of.sy;
+  return Math.min(products, falls > 0 ? (of.eye[1] - of.aperture * level) / falls : products, goes > 0 ? (of.eye[2] - of.aperture * high - rise) / goes : products);
+}
+
 export type Place = { x: number; y: number; width: number; height: number };
 /** The same view when the photo is only a part of a larger picture, given in shares of it. */
 export function within(whole: View, place: Place): View {

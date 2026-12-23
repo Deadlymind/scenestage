@@ -28,7 +28,7 @@ import {
 } from "three";
 import { StageError } from "./errors";
 import type { Files } from "./files";
-import { type Bounds, type Place, plus, type Vec, type View, view, within } from "./framing";
+import { type Bounds, closest, type Place, plus, type Vec, type View, view, within } from "./framing";
 import { Heads } from "./heads";
 import type { Fonts } from "./label";
 import { aim, balance, type Beam, beam, linear, type Rgb, room, type Room, seen } from "./light";
@@ -54,8 +54,9 @@ export type Shot = {
 };
 
 const whole: Place = { x: 0, y: 0, width: 1, height: 1 };
-const near = 0.12;
-const far = 160;
+/** What the camera sees begins here at the latest, and ends here. */
+const nearest = 0.12;
+const far = 600;
 /** How far the light from above stands away. */
 const skyAt = 20;
 /** Its shadow map reaches out this much further than the products, because soft shadows do too. */
@@ -128,6 +129,8 @@ void main() {
 type Now = {
   shot: Shot;
   view: View;
+  /** Where depth begins. Further away means finer steps, and only then a print stays on top of its mug when the camera stands far off. */
+  near: number;
   bounds: Bounds;
   room: Room;
   beams: Beam[];
@@ -384,7 +387,9 @@ export class Stage {
         usual += (grey(seen(surroundings, [r * Math.sin(angle), y, r * Math.cos(angle)])) * 2 * y) / (steps * steps);
       }
 
-    this.now = { shot, view: seenAs, bounds, room: surroundings, beams, gain, reach, usual };
+    // The lamps may hang right in front of the camera.
+    const near = shot.heads ? nearest : Math.max(nearest, closest(seenAs, bounds, surroundings.sweep.start) * 0.8);
+    this.now = { shot, view: seenAs, near, bounds, room: surroundings, beams, gain, reach, usual };
     this.behind(shot);
     this.taken = 0;
     this.skies = [];
@@ -437,6 +442,7 @@ export class Stage {
   }
 
   private point(camera: PerspectiveCamera, of: View, eye: Vec, right: Vec, up: Vec, back: Vec, ox: number, oy: number): void {
+    const { near } = this.now as Now;
     camera.matrixWorld.set(right[0], up[0], back[0], eye[0], right[1], up[1], back[1], eye[1], right[2], up[2], back[2], eye[2], 0, 0, 0, 1);
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     camera.projectionMatrix.set(of.sx, 0, -ox, 0, 0, of.sy, -oy, 0, 0, 0, -(far + near) / (far - near), (-2 * far * near) / (far - near), 0, 0, -1, 0);

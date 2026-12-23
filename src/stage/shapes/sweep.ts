@@ -1,9 +1,8 @@
 // The sheet of paper everything stands on: flat, then bent, then upright.
 import { BufferGeometry, Float32BufferAttribute, Group, type Material, Mesh, MeshBasicMaterial } from "three";
+import { roll } from "../light";
 
-const wide = 70;
-const high = 60;
-const front = 60;
+const { wide, high, front } = roll;
 
 function strip(points: readonly (readonly [y: number, z: number, ny: number, nz: number])[]): BufferGeometry {
   const position: number[] = [];
