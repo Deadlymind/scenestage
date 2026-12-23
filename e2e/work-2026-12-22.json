@@ -1,0 +1,217 @@
+{
+ "local": {
+  "scenestage-orders": "[{\"id\":\"shop\",\"on\":true,\"name\":\"Shop\",\"format\":\"1:1\",\"long\":2000,\"kind\":\"jpeg\",\"clear\":false},{\"id\":\"story\",\"on\":false,\"name\":\"Story\",\"format\":\"9:16\",\"long\":1920,\"kind\":\"jpeg\",\"clear\":false},{\"id\":\"banner\",\"on\":true,\"name\":\"Newsletter\",\"format\":\"16:9\",\"long\":1200,\"kind\":\"webp\",\"clear\":false},{\"id\":\"cutout\",\"on\":false,\"name\":\"Cut-out\",\"format\":\"1:1\",\"long\":2000,\"kind\":\"png\",\"clear\":true}]",
+  "scenestage-output": "{\"kind\":\"webp\",\"long\":1600}",
+  "scenestage-look": "plum",
+  "scenestage-own": "1"
+ },
+ "drafts": {
+  "scenestage-set": {
+   "version": 1,
+   "at": 1797964200000,
+   "value": {
+    "look": "plum",
+    "room": "bright",
+    "products": [
+     {
+      "id": "jar",
+      "kind": "bottle",
+      "name": "",
+      "x": -24.057447031162894,
+      "z": 0,
+      "turn": 0,
+      "body": "#2E5E4E",
+      "trim": "#12242B",
+      "finish": "glass",
+      "tint": null,
+      "file": null,
+      "shape": [
+       1,
+       1,
+       1
+      ],
+      "dims": {
+       "height": 210,
+       "width": 74,
+       "neck": 27,
+       "shoulder": 34,
+       "cap": 24,
+       "band": 100
+      },
+      "label": {
+       "art": "words",
+       "title": "Sea mud",
+       "line": "Not for eating.",
+       "layout": "disc",
+       "ink": "#12242B",
+       "paper": "#F2D074",
+       "picture": null,
+       "x": 0,
+       "y": 0,
+       "size": 100,
+       "turn": 0
+      }
+     },
+     {
+      "id": "cup",
+      "kind": "mug",
+      "name": "",
+      "x": 105.9425529688371,
+      "z": 20,
+      "turn": -30,
+      "body": "#F6F4EE",
+      "trim": "#F6F4EE",
+      "finish": "gloss",
+      "tint": null,
+      "file": null,
+      "shape": [
+       1,
+       1,
+       1
+      ],
+      "dims": {
+       "height": 94,
+       "width": 82
+      },
+      "label": {
+       "art": "picture",
+       "title": "Later",
+       "line": "First, coffee.",
+       "layout": "disc",
+       "ink": "#12242B",
+       "paper": "#F6F4EE",
+       "picture": "badge",
+       "x": 12,
+       "y": -8,
+       "size": 60,
+       "turn": 15
+      }
+     },
+     {
+      "id": "cube",
+      "kind": "model",
+      "name": "cube",
+      "x": -120.0574470311629,
+      "z": 0,
+      "turn": 0,
+      "body": "#D9DCDD",
+      "trim": "#26252A",
+      "finish": "satin",
+      "tint": "#C2185B",
+      "file": "solid",
+      "shape": [
+       1,
+       1,
+       1
+      ],
+      "dims": {
+       "size": 90
+      },
+      "label": {
+       "art": "none",
+       "title": "Plain",
+       "line": "It does what it says.",
+       "layout": "stack",
+       "ink": "#12242B",
+       "paper": "#D9DCDD",
+       "picture": null,
+       "x": 0,
+       "y": 0,
+       "size": 100,
+       "turn": 0
+      }
+     }
+    ],
+    "lamps": [
+     {
+      "id": "lamp-2",
+      "on": true,
+      "shape": "softbox",
+      "size": 700,
+      "angle": -30,
+      "height": 58,
+      "distance": 1800,
+      "power": 112,
+      "colour": "#FFF0E6",
+      "beam": 150
+     },
+     {
+      "id": "lamp-2",
+      "on": true,
+      "shape": "strip",
+      "size": 520,
+      "angle": 104,
+      "height": 18,
+      "distance": 620,
+      "power": 210,
+      "colour": "#F0641E",
+      "beam": 84
+     },
+     {
+      "id": "mxzt5t4v",
+      "on": true,
+      "shape": "strip",
+      "size": 700,
+      "angle": 100,
+      "height": 60,
+      "distance": 900,
+      "power": 180,
+      "colour": "#1E5BB8",
+      "beam": 140
+     }
+    ],
+    "fill": 26,
+    "backdrop": {
+     "kind": "fade",
+     "paper": "#BAA5D3",
+     "light": 62,
+     "top": "#F2D074",
+     "bottom": "#C2185B",
+     "angle": 30,
+     "picture": null,
+     "size": 100,
+     "x": 0,
+     "y": 0
+    },
+    "floor": {
+     "kind": "mirror",
+     "shadows": true
+    },
+    "camera": {
+     "turn": -25,
+     "tilt": 8,
+     "zoom": 90,
+     "x": 6,
+     "y": -4,
+     "lens": 105,
+     "stop": 2.8,
+     "kelvin": 5600,
+     "exposure": 0.3,
+     "format": "4:5"
+    },
+    "angles": [
+     {
+      "id": "mxzt5t4w",
+      "name": "From above",
+      "camera": {
+       "turn": 40,
+       "tilt": 90,
+       "zoom": 110,
+       "x": 0,
+       "y": 0,
+       "lens": 85,
+       "stop": 0,
+       "kelvin": 5600,
+       "exposure": 0,
+       "format": "1:1"
+      }
+     }
+    ]
+   }
+  },
+  "scenestage-files": [
+   "badge",
+   "solid"
+  ]
+ }
+}

@@ -149,7 +149,7 @@ export class Files {
       const stay = all.filter((id) => used.has(id) || Number.parseInt(id, 36) > Date.now() - age);
       if (stay.length === all.length) return;
       for (const id of all) if (!stay.includes(id)) await removeKey(keyOf(id));
-      await writeKey(shelf, stay);
+      await (stay.length ? writeKey(shelf, stay) : removeKey(shelf));
     });
   }
 }

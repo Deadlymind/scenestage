@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { type Download, expect, type Locator, type Page, test } from "@playwright/test";
 import { withoutGraphics } from "./graphics";
-import { glb, png } from "./samples";
+import { glb, png, type Sample } from "./samples";
 import { overflow, report, settle, shoot, sizes, watch } from "./site";
 
 // The test computer has no graphics chip, so a picture takes a while. Only the tests that need
@@ -47,6 +47,25 @@ async function choose(page: Page, kind: string, size: string): Promise<void> {
   if (hidden) await page.keyboard.press("Escape");
 }
 const shutter = (page: Page): Locator => page.getByRole("button", { name: "Take the picture" });
+/** Puts sets and files into the browser, as an earlier visit or another page leaves them there. */
+const leave = (page: Page, drafts: Record<string, unknown>, files: Record<string, Sample> = {}): Promise<void> =>
+  page.evaluate(
+    async ([drafts, files]) => {
+      const blobs = files.map(({ key, name, type, data }) => [key, { name, blob: new Blob([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))], { type }) }] as const);
+      await new Promise<void>((done, failed) => {
+        const open = indexedDB.open("loadout", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("drafts");
+        open.onerror = () => failed(open.error);
+        open.onsuccess = () => {
+          const work = open.result.transaction("drafts", "readwrite");
+          for (const [key, value] of [...Object.entries(drafts), ...blobs]) work.objectStore("drafts").put(value, key);
+          work.onerror = () => failed(work.error);
+          work.oncomplete = () => done(open.result.close());
+        };
+      });
+    },
+    [drafts, Object.entries(files).map(([key, { name, mimeType: type, buffer }]) => ({ key, name, type, data: buffer.toString("base64") }))] as const,
+  );
 
 test("wakes the studio on the home page, lights the set with the keyboard and takes it along", async ({ page }) => {
   const problems = watch(page);
@@ -172,24 +191,13 @@ test("changes the paper, and takes a picture with none at all", async ({ page, c
 test("keeps prints whole and paper under everything when the camera stands far away", async ({ page }) => {
   await page.setViewportSize(sizes.desktop);
   // Six mugs in a row, from the front and with the longest lens: the camera is 6 m away. Every print is a dark disc without words.
+  const label = { art: "words", title: "", line: "", layout: "disc", ink: "#12242B", paper: "#F6F4EE" };
+  const products = [0, 1, 2, 3, 4, 5].map((at) => ({ id: `mug${at}`, kind: "mug", x: (at - 2.5) * 135, z: 0, turn: 0, dims: { height: 94, width: 82 }, label }));
+  const lamps = [{ id: "a", shape: "softbox", angle: -40, height: 45, distance: 1100, power: 100, size: 700, colour: "#FFFFFF", beam: 140 }];
+  const camera = { turn: 0, tilt: 0, zoom: 100, x: 0, y: 0, lens: 135, stop: 0, kelvin: 6500, exposure: 0, format: "1:1" };
+  const set = { look: "studio", room: "bright", products, lamps, fill: 60, backdrop: { kind: "paper", paper: "#BFD9DB", light: 60 }, floor: { kind: "matt", shadows: true }, camera, angles: [] };
   await page.goto("/privacy/");
-  await page.evaluate(async () => {
-    const label = { art: "words", title: "", line: "", layout: "disc", ink: "#12242B", paper: "#F6F4EE" };
-    const products = [0, 1, 2, 3, 4, 5].map((at) => ({ id: `mug${at}`, kind: "mug", x: (at - 2.5) * 135, z: 0, turn: 0, dims: { height: 94, width: 82 }, label }));
-    const lamps = [{ id: "a", shape: "softbox", angle: -40, height: 45, distance: 1100, power: 100, size: 700, colour: "#FFFFFF", beam: 140 }];
-    const camera = { turn: 0, tilt: 0, zoom: 100, x: 0, y: 0, lens: 135, stop: 0, kelvin: 6500, exposure: 0, format: "1:1" };
-    const set = { look: "studio", room: "bright", products, lamps, fill: 60, backdrop: { kind: "paper", paper: "#BFD9DB", light: 60 }, floor: { kind: "matt", shadows: true }, camera, angles: [] };
-    await new Promise((done, failed) => {
-      const open = indexedDB.open("loadout", 1);
-      open.onupgradeneeded = () => open.result.createObjectStore("drafts");
-      open.onerror = () => failed(open.error);
-      open.onsuccess = () => {
-        const work = open.result.transaction("drafts", "readwrite");
-        work.objectStore("drafts").put({ set }, "scenestage-handover");
-        work.oncomplete = () => done(open.result.close());
-      };
-    });
-  });
+  await leave(page, { "scenestage-handover": { set } });
   await enter(page);
   await choose(page, "PNG", "800 px");
   await page.mouse.move(400, 300);
@@ -455,6 +463,71 @@ test.describe("without 3D", () => {
     await page.getByRole("button", { name: "Bring it back" }).click();
     await page.getByRole("button", { name: "Bottle", exact: true }).first().click();
     await expect(field(page, "Name")).toHaveValue("Before");
+  });
+
+  test("opens the work that somebody left here on 22 December 2026", async ({ page }) => {
+    const problems = watch(page);
+    // This design went online on that day, and its own code has written this file. Two of the lamps have the same id: a fault it had.
+    const { local, drafts } = JSON.parse(readFileSync("e2e/work-2026-12-22.json", "utf8"));
+    await page.goto("/privacy/");
+    await page.evaluate(
+      (kept) => {
+        for (const [key, value] of kept) localStorage.setItem(key, value);
+      },
+      Object.entries(local as Record<string, string>),
+    );
+    await leave(page, drafts, { "scenestage-file-badge": png(60, 40, () => [194, 24, 91, 255], "badge.png"), "scenestage-file-solid": glb() });
+    await enter(page);
+    await expect(page.locator("html")).toHaveAttribute("data-look", "plum");
+    const tile = (name: string) => panel(page).getByRole("button", { name, exact: true }).first();
+    const reads = async (values: Record<string, string>) => {
+      for (const [name, value] of Object.entries(values)) await expect(number(page, name).first(), name).toHaveValue(value);
+    };
+
+    await tile("Bottle").click();
+    await expect(field(page, "Name")).toHaveValue("Sea mud");
+    await expect(field(page, "Small print")).toHaveValue("Not for eating.");
+    await reads({ Height: "210", Diameter: "74", Neck: "27", Shoulder: "34" });
+    await expect(panel(page).getByRole("radio", { name: "Glass" })).toBeChecked();
+    await tile("Mug").click();
+    await expect(panel(page).getByRole("radio", { name: "Picture" })).toBeChecked();
+    await expect(panel(page).locator(".label-sheet")).toBeVisible();
+    await reads({ Size: "60", Turn: "15", Sideways: "12", Down: "-8", Height: "94", Forward: "20" });
+    await tile("cube").click();
+    await expect(panel(page)).toContainText("12 triangles");
+    await expect(panel(page).getByRole("switch", { name: "Material tint" })).toBeChecked();
+    await reads({ "Longest side": "90" });
+
+    await tab(page, "Light");
+    const lamps = panel(page).locator(".tiles .tile:not(.tile-add)");
+    await expect(lamps).toHaveCount(3);
+    for (const [at, values] of [{ Power: "112", Distance: "180" }, { Power: "210", Distance: "62" }, { Power: "180", Distance: "90" }].entries()) {
+      await lamps.nth(at).click();
+      await expect(panel(page).locator(".tile[aria-pressed=true]")).toHaveCount(1);
+      await reads(values);
+    }
+    await tab(page, "Paper");
+    await expect(panel(page).getByRole("radio", { name: "Two colours" })).toBeChecked();
+    await expect(panel(page).getByRole("radio", { name: "Mirror" })).toBeChecked();
+    await reads({ "Backdrop angle": "30" });
+    await tab(page, "Camera");
+    await expect(panel(page).getByRole("radio", { name: "4:5" })).toBeChecked();
+    await expect(panel(page).getByRole("combobox", { name: "Depth of field" })).toHaveValue("2.8");
+    await reads({ Orbit: "-25", Elevation: "8", Zoom: "90", "Horizontal offset": "6", "Vertical offset": "-4", "Focal length": "105", Brightness: "0.3" });
+    await page.getByRole("button", { name: "From above", exact: true }).click();
+    await reads({ Orbit: "40", Elevation: "90", Zoom: "110", "Focal length": "85" });
+
+    await expect(page.getByRole("combobox", { name: "File type" })).toHaveValue("webp");
+    await expect(page.getByRole("combobox", { name: "Longest side" })).toHaveValue("1600");
+    await page.getByRole("button", { name: "Shot list" }).click();
+    const list = page.getByRole("dialog", { name: "Shot list" });
+    await expect(list.getByRole("checkbox", { name: "From above" })).toBeChecked();
+    await expect(list.getByRole("checkbox", { name: "Shop" })).toBeChecked();
+    await expect(list.getByRole("checkbox", { name: "Story" })).not.toBeChecked();
+    await expect(list.getByRole("checkbox", { name: "Newsletter" })).toBeChecked();
+    await expect(list.getByRole("spinbutton", { name: "Longest side" }).nth(2)).toHaveValue("1200");
+    await shoot(page, "studio-december");
+    expect(problems).toEqual([]);
   });
 
   test("builds, copies, moves and removes products", async ({ page }) => {
