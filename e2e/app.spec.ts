@@ -513,7 +513,7 @@ test.describe("without 3D", () => {
     await tab(page, "Camera");
     await expect(panel(page).getByRole("radio", { name: "4:5" })).toBeChecked();
     await expect(panel(page).getByRole("combobox", { name: "Depth of field" })).toHaveValue("2.8");
-    await reads({ Orbit: "-25", Elevation: "8", Zoom: "90", "Horizontal offset": "6", "Vertical offset": "-4", "Focal length": "105", Brightness: "0.3" });
+    await reads({ Orbit: "335", Elevation: "8", Zoom: "90", "Horizontal offset": "6", "Vertical offset": "-4", "Focal length": "105", Brightness: "0.3" });
     await page.getByRole("button", { name: "From above", exact: true }).click();
     await reads({ Orbit: "40", Elevation: "90", Zoom: "110", "Focal length": "85" });
 

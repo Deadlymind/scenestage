@@ -148,7 +148,7 @@
       "beam": 84
      },
      {
-      "id": "mxzt5t4v",
+      "id": "mxzttw20",
       "on": true,
       "shape": "strip",
       "size": 700,
@@ -178,7 +178,7 @@
      "shadows": true
     },
     "camera": {
-     "turn": -25,
+     "turn": 335,
      "tilt": 8,
      "zoom": 90,
      "x": 6,
@@ -191,7 +191,7 @@
     },
     "angles": [
      {
-      "id": "mxzt5t4w",
+      "id": "mxzttw21",
       "name": "From above",
       "camera": {
        "turn": 40,
