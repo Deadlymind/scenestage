@@ -46,7 +46,7 @@
   padding-inline-start: var(--edge);
 }
 .step :is(h2, p) {
-  hyphens: auto;
+  hyphens: manual;
   overflow-wrap: break-word;
 }
 .step h2 {

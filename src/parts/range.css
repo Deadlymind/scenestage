@@ -14,7 +14,7 @@
   font-size: 0.9375rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
-  hyphens: auto;
+  hyphens: manual;
 }
 .range input[type="range"] {
   appearance: none;
