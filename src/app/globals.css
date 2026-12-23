@@ -334,3 +334,20 @@
     }
   }
 }
+
+/* The names of the five views stay whole on phones. If they do not fit, the last ones take a second row. */
+@media (max-width: 480px) {
+  html:not([lang="en"]) .panes.views {
+    flex-wrap: wrap;
+  }
+  html:not([lang="en"]) .panes.views button {
+    min-width: min-content !important;
+    padding-inline: 2px !important;
+    overflow-wrap: normal;
+  }
+}
+@media (max-width: 345px) {
+  html:not([lang="en"]) .panes.views button {
+    font-size: 11.5px !important;
+  }
+}
