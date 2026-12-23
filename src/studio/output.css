@@ -134,11 +134,25 @@
   }
 }
 
-/* "Копировать" stays in one piece. */
+/* "Копировать" stays in one piece, and beside its neighbour. */
+html:not([lang="en"]) .output-more {
+  grid-auto-columns: minmax(min-content, auto);
+}
 html:not([lang="en"]) .output-more > button {
   min-width: min-content;
   max-width: none;
   padding-inline: 0.3rem;
   overflow-wrap: normal;
   hyphens: manual;
+}
+
+/* The names of the buttons stay whole in every language. */
+@media (max-width: 1320px) {
+  html:not([lang="en"]) .output-more {
+    grid-template-columns: repeat(auto-fit, minmax(6.1rem, 1fr));
+  }
+  html:not([lang="en"]) .output-more > button {
+    padding-inline: 0.2rem;
+    font-size: 0.8125rem;
+  }
 }

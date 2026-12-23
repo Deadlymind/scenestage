@@ -801,3 +801,9 @@ html:not([lang="en"]) .angle-keep {
   font-size: 0.875rem;
   overflow-wrap: break-word;
 }
+
+html:is([lang="ru"], [lang="uk"]) .angle-keep {
+  gap: 0.3rem;
+  padding-inline: 0.4rem;
+  font-size: 0.8125rem;
+}

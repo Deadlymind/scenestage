@@ -1,7 +1,7 @@
 {
   "360° product view. Drag or use the arrow keys to rotate.": "Обзор товара на 360°. Перетаскивайте изображение или нажимайте клавиши со стрелками, чтобы поворачивать товар.",
   "A texture could not be decoded. Try embedding PNG or JPEG images.": "Не удалось декодировать текстуру. Попробуйте встроить изображения PNG или JPEG.",
-  "Ambient fill": "Заполняющий свет",
+  "Ambient fill": "Заполня­ющий свет",
   "Arctic": "Арктика",
   "Back": "Сзади",
   "Backdrop angle": "Угол градиента фона",
@@ -208,7 +208,7 @@
   "Undo": "Отменить",
   "Redo": "Повторить",
   "Take the picture": "Сделать снимок",
-  "Developing": "Проявляется",
+  "Developing": "Прояв­ляется",
   "The picture could not be taken.": "Не удалось сделать снимок.",
   "Kept angles": "Сохранённые ракурсы",
   "Keep this angle": "Запомнить ракурс",
