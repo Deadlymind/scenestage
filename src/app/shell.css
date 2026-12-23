@@ -190,3 +190,23 @@ main:focus {
     gap: 0.5rem;
   }
 }
+/* The smallest phones: the name stays whole, and the last symbol stands at the edge of the page. */
+@media (max-width: 369.98px) {
+  .rail {
+    gap: 0.25rem;
+  }
+  .brand {
+    font-size: 1.05rem;
+    gap: 0.4rem;
+  }
+  .brand img {
+    width: 28px;
+    height: 28px;
+  }
+  .rail-button {
+    width: 2.5rem;
+  }
+  .rail-tools {
+    margin-inline-end: -0.6rem;
+  }
+}

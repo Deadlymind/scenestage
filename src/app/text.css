@@ -87,10 +87,15 @@
   max-width: 24rem;
   font-size: 0.95rem;
 }
-.clear-work > #clear-question {
-  flex-basis: 100%;
-  max-width: 32rem;
-  font-size: 1rem;
+.clear-ask {
+  display: grid;
+  gap: 0.25rem;
+  margin-block-start: 0.5rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 4px solid var(--ink);
+}
+.clear-ask p {
+  font-weight: 600;
 }
 
 /* A print with white edges, as it comes out of the lab. */

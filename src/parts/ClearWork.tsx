@@ -29,15 +29,17 @@ export function ClearWork() {
   };
   if (state === "asking")
     return (
-      <div className="clear-work">
+      <div className="clear-ask">
         <p id="clear-question">This deletes your last set, its files and the look of the site from this browser. It cannot be undone.</p>
-        <button type="button" className="btn btn-main" onClick={answer(clear)}>
-          <Trash2 size={18} aria-hidden="true" />
-          Delete them
-        </button>
-        <button ref={keep} type="button" className="btn" aria-describedby="clear-question" onClick={answer(() => setState("kept"))}>
-          Keep them
-        </button>
+        <div className="clear-work">
+          <button type="button" className="btn btn-main" onClick={answer(clear)}>
+            <Trash2 size={18} aria-hidden="true" />
+            Delete them
+          </button>
+          <button ref={keep} type="button" className="btn" aria-describedby="clear-question" onClick={answer(() => setState("kept"))}>
+            Keep them
+          </button>
+        </div>
       </div>
     );
   return (

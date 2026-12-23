@@ -72,7 +72,9 @@ export function Studio() {
   // Every tab begins at its top, however far down the last one was read.
   const sheet = useRef<HTMLDivElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: another tab is the reason to go back up
-  useLayoutEffect(() => sheet.current?.scrollTo(0, 0), [tab]);
+  useLayoutEffect(() => {
+    if (sheet.current) sheet.current.scrollTop = 0;
+  }, [tab]);
   const pickedId = set.products.some(({ id }) => id === picked) ? picked : null;
   const chosenId = set.lamps.some(({ id }) => id === chosen) ? chosen : null;
 

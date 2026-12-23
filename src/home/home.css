@@ -419,6 +419,8 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.05em;
   line-height: 0.8;
+  /* The type reaches higher than its line, over the button above it. */
+  pointer-events: none;
 }
 .turntable-plate {
   position: relative;

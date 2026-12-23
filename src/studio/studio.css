@@ -557,6 +557,12 @@ body:has(.studio) .k-toasts {
   --k-toast-bottom: 9rem;
   inset-inline-end: 23.5rem;
 }
+/* And above the line that says why there is no live picture. */
+@media (min-width: 900px) and (min-height: 500px) {
+  body:has(.viewfinder > .why:not(:empty)) .k-toasts {
+    --k-toast-bottom: 11.4rem;
+  }
+}
 
 @media (max-width: 1240px) {
   .studio {

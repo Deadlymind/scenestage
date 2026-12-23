@@ -308,7 +308,9 @@ test("takes a shot list into one ZIP", async ({ page }) => {
   await page.keyboard.press("Shift+ArrowRight");
   await page.getByRole("button", { name: "Keep this angle" }).click();
   await expect(page.getByRole("button", { name: "Angle 1", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.keyboard.press("ArrowRight");
+  // Seen from somewhere else, the present view is a picture of its own.
+  await page.locator(".viewfinder").press("ArrowRight");
+  await expect(page.getByRole("button", { name: "Angle 1", exact: true })).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Shot list" }).click();
   const dialog = page.getByRole("dialog", { name: "Shot list" });
   await dialog.getByRole("textbox", { name: "Name of the angle" }).fill("From the left/right");
@@ -657,7 +659,10 @@ test.describe("without 3D", () => {
     await clear.dblclick();
     await expect(page.getByText("It cannot be undone.")).toBeVisible();
     await shoot(page, "privacy-asks");
+    await page.getByRole("button", { name: "Keep them" }).click();
     // The safe answer has the keyboard, and leads back to where it came from.
+    await expect(clear).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Keep them" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(clear).toBeFocused();
