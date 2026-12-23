@@ -741,8 +741,7 @@ body:has(.studio) .k-toasts {
 
 /* Longer words than the English ones stay in one piece on small phones. */
 @media (max-width: 480px) {
-  html:not([lang="en"]) .tile-add > span:last-child,
-  html:not([lang="en"]) .choice label {
+  html:not([lang="en"]) .tile-add > span:last-child {
     overflow-wrap: normal;
     hyphens: manual;
   }
@@ -770,4 +769,21 @@ html:not([lang="en"]) .tile {
 html:not([lang="en"]) .tile > span:last-child:not([data-user-content]) {
   overflow-wrap: normal;
   hyphens: manual;
+}
+@media (max-width: 379px) {
+  html:not([lang="en"]) .tile {
+    padding-inline: 0;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* The same for a choice of two or three, also where a computer draws Russian in a wider typeface. */
+html:not([lang="en"]) .choice label {
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+html:not([lang="en"]) .choice-icons label {
+  padding-inline: 0.15rem;
+  font-size: 0.8125rem;
+  letter-spacing: -0.01em;
 }
