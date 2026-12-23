@@ -133,3 +133,12 @@
     width: calc(100vw - var(--panel));
   }
 }
+
+/* "Копировать" stays in one piece. */
+html:not([lang="en"]) .output-more > button {
+  min-width: min-content;
+  max-width: none;
+  padding-inline: 0.3rem;
+  overflow-wrap: normal;
+  hyphens: manual;
+}

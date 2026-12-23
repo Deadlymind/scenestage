@@ -755,3 +755,19 @@ body:has(.studio) .k-toasts {
     letter-spacing: -0.01em;
   }
 }
+
+/* The four tiles share the line as their words need it: "Hinzufügen" is three times as long as "Add". Only the names
+   of files may break anywhere. */
+html:not([lang="en"]) .tiles {
+  grid-template-columns: repeat(4, minmax(min-content, 1fr));
+  gap: 0.35rem;
+}
+html:not([lang="en"]) .tile {
+  padding-inline: 0.1rem;
+  font-size: 0.8125rem;
+  letter-spacing: -0.01em;
+}
+html:not([lang="en"]) .tile > span:last-child:not([data-user-content]) {
+  overflow-wrap: normal;
+  hyphens: manual;
+}
