@@ -1,40 +1,27 @@
-import type { Metadata, Viewport } from "next";
-import { Funnel_Display, Funnel_Sans } from "next/font/google";
-import type { ReactNode } from "react";
-import { Arrive } from "@/kit/Arrive";
-import { lookScript } from "@/look-script";
-import { address, name, pictures, promise } from "./about";
 import { LanguageRuntime } from "./language";
-import { Shell } from "./shell";
+import type { Metadata } from "next";
+import "@fontsource-variable/dm-sans/index.css";
+import "@fontsource-variable/space-grotesk/index.css";
 import "./globals.css";
-import "./stills.css";
-
-const display = Funnel_Display({ subsets: ["latin", "latin-ext"], display: "swap", variable: "--font-display" });
-const text = Funnel_Sans({ subsets: ["latin", "latin-ext"], display: "swap", variable: "--font-text" });
-
+import { product as p } from "./product";
+import { Shell } from "./chrome";
 export const metadata: Metadata = {
-  metadataBase: new URL(address),
-  title: `Product photos from 3D models and mock-ups · ${name}`,
-  description: promise,
+  metadataBase: new URL(p.url),
+  title: p.name + " — " + p.headline.replace(/\.$/, ""),
+  description: p.guide,
   alternates: { canonical: "/" },
-  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }], apple: "/icons/apple.png" },
-  openGraph: { title: name, description: promise, url: address, siteName: name, type: "website", images: pictures.openGraph },
-  twitter: { card: "summary_large_image", images: pictures.twitter },
+  openGraph: {
+    title: p.name,
+    description: p.headline,
+    url: p.url,
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#BFD9DB" },
-    { media: "(prefers-color-scheme: dark)", color: "#0C1518" },
-  ],
-};
-
-export default function Layout({ children }: { children: ReactNode }) {
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${text.variable}`} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body>
-        <Arrive />
-        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed text, nothing from outside goes in */}
-        <script dangerouslySetInnerHTML={{ __html: lookScript }} />
         <Shell>{children}</Shell>
         <LanguageRuntime />
       </body>
