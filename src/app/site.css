@@ -326,6 +326,13 @@
     display: none;
   }
 }
+/* The names of the pages are long in these languages. The help button gives them the room of its words a little earlier. */
+@media (max-width: 1340px) {
+  :lang(ru) .site-guide span,
+  :lang(uk) .site-guide span {
+    display: none;
+  }
+}
 @media (max-width: 950px) {
   .site-nav {
     display: none;
