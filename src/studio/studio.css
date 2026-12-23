@@ -787,3 +787,17 @@ html:not([lang="en"]) .choice-icons label {
   font-size: 0.8125rem;
   letter-spacing: -0.01em;
 }
+
+@media (max-width: 345px) {
+  html:not([lang="en"]) .add-shapes button {
+    padding-inline: 0;
+    font-size: 0.8125rem;
+  }
+}
+
+/* The words for "Keep this angle" stay whole. */
+html:not([lang="en"]) .angle-keep {
+  padding-inline: 0.55rem;
+  font-size: 0.875rem;
+  overflow-wrap: break-word;
+}

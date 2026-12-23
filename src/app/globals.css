@@ -505,6 +505,7 @@ canvas {
   position: absolute;
   inset-block-end: calc(100% + 1rem);
   inset-inline-start: 50%;
+  width: max-content;
   min-height: 2.5rem;
   padding: 0.4rem 1.1rem;
   border: 0;
