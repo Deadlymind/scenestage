@@ -58,9 +58,10 @@ export function useLive(canvas: RefObject<HTMLCanvasElement | null>, scene: Scen
     if (!element) return;
     let cancel: () => void = () => undefined;
     const watcher = new IntersectionObserver(
-      ([entry]) => {
+      (entries) => {
         cancel();
-        if (entry.isIntersecting) cancel = whenIdle(() => (waits() ? setState((now) => (now === "still" ? "asleep" : now)) : begin()));
+        // While a page starts, several reports can arrive at once, and only the last one is true.
+        if (entries[entries.length - 1].isIntersecting) cancel = whenIdle(() => (waits() ? setState((now) => (now === "still" ? "asleep" : now)) : begin()));
       },
       { rootMargin: "200px" },
     );

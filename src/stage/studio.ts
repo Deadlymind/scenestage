@@ -59,8 +59,8 @@ export class Live {
     this.pen = pen;
     this.goal = options.goal ?? 28;
     this.watcher = new IntersectionObserver(
-      ([entry]) => {
-        this.visible = entry.isIntersecting;
+      (entries) => {
+        this.visible = entries[entries.length - 1].isIntersecting;
         if (this.visible) studio.wake();
       },
       { rootMargin: "80px" },
